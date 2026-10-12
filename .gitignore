@@ -1,0 +1,11 @@
+# Docker compose local files (generated, never commit)
+/deployment/.env
+/deployment/.env.*
+/deployment/overwrite.env
+/deployment/secrets/*
+!/deployment/secrets/.gitkeep
+
+# Misc
+.DS_Store
+.idea
+.vscode
