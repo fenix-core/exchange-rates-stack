@@ -17,7 +17,7 @@ name: ${COMPOSE_PROJECT_NAME}
 
 services:
   rest-api:
-    image: fenixcoreenterprises/exchange-rates-api:${REST_API_IMAGE_TAG:?REST_API_IMAGE_TAG required}
+    image: ${REST_API_IMAGE:-fenixcoreenterprises/exchange-rates-api}:${REST_API_IMAGE_TAG:?REST_API_IMAGE_TAG required}
     container_name: "${COMPOSE_PROJECT_NAME}_rest-api"
     hostname: rest-api
     restart: on-failure
@@ -124,7 +124,7 @@ services:
       start_period: 20s
 
   web:
-    image: fenixcoreenterprises/exchange-rates-web:${WEB_IMAGE_TAG:?WEB_IMAGE_TAG required}
+    image: ${WEB_IMAGE:-fenixcoreenterprises/exchange-rates-web}:${WEB_IMAGE_TAG:?WEB_IMAGE_TAG required}
     container_name: "${COMPOSE_PROJECT_NAME}_web"
     hostname: web
     restart: on-failure

@@ -106,13 +106,14 @@ jobs:
         if: always()
         run: docker compose --profile all --profile db --profile db-tools down -v || true
 
-      - name: Verify pinned images exist on Docker Hub
+      - name: Verify pinned images exist in the registry
         run: |
-          api_tag=$(grep '^REST_API_IMAGE_TAG=' .env | cut -d= -f2- | tr -d '"')
-          web_tag=$(grep '^WEB_IMAGE_TAG=' .env | cut -d= -f2- | tr -d '"')
-          echo "REST API tag: $api_tag"
-          echo "Web tag:      $web_tag"
-          docker manifest inspect "fenixcoreenterprises/exchange-rates-api:${api_tag}" > /dev/null \
-            || { echo "::error::REST API image not found on Docker Hub: ${api_tag}"; exit 1; }
-          docker manifest inspect "fenixcoreenterprises/exchange-rates-web:${web_tag}" > /dev/null \
-            || { echo "::error::Web image not found on Docker Hub: ${web_tag} (publish a Release of exchange-rates-web)"; exit 1; }
+          value() { grep "^$1=" .env | cut -d= -f2- | tr -d '"'; }
+          api_image="$(value REST_API_IMAGE):$(value REST_API_IMAGE_TAG)"
+          web_image="$(value WEB_IMAGE):$(value WEB_IMAGE_TAG)"
+          echo "REST API image: $api_image"
+          echo "Web image:      $web_image"
+          docker manifest inspect "$api_image" > /dev/null \
+            || { echo "::error::REST API image not found: ${api_image}"; exit 1; }
+          docker manifest inspect "$web_image" > /dev/null \
+            || { echo "::error::Web image not found: ${web_image} (publish a Release of exchange-rates-web)"; exit 1; }
