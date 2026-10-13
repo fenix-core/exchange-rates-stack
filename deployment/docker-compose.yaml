@@ -1,0 +1,379 @@
+# Exchange Rates deployment services
+#
+# Profiles (see README):
+#   ''  (default)          rest-api + web
+#   all                     rest-api + web
+#   back | backend | api    rest-api
+#   front | frontend | web  web
+#   db                      postgres + redis (embedded)
+#   postgres | cache        each embedded data service alone
+#   db-tools                pgadmin + redis-commander (combine with `db`)
+#
+# External networks are optional: with EXTERNAL_*_NETWORK_ENABLED=false (default)
+# this stack creates its own local network under that key and runs standalone.
+# Set them to true + the network name in overwrite.env to join `database-stack`
+# and/or `secure-reverse-proxy` (their networks must already exist).
+name: ${COMPOSE_PROJECT_NAME}
+
+services:
+  rest-api:
+    image: ${REST_API_IMAGE:-fenixcoreenterprises/exchange-rates-api}:${REST_API_IMAGE_TAG:?REST_API_IMAGE_TAG required}
+    container_name: "${COMPOSE_PROJECT_NAME}_rest-api"
+    hostname: rest-api
+    restart: on-failure
+    # Rust binary, low footprint. No swap: memswap_limit == memory.
+    deploy:
+      resources:
+        limits: { cpus: '1.0', memory: 256M }
+        reservations: { memory: 64M }
+    memswap_limit: 256M
+    profiles:
+      - ''
+      - all
+      - back
+      - backend
+      - api
+    # Optional: only waited for when the `db` / `postgres` / `cache` profiles are active.
+    # Without it the API would boot before Postgres is ready and stay stateless.
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+      redis:
+        condition: service_healthy
+        required: false
+    secrets:
+      - postgres_app_password
+      - postgres_migration_password
+      - redis_password
+      - rest_api_jwt_secret
+      - rest_api_webhook_signing_key
+      - rest_api_admin_api_token
+      - rest_api_banxico_token
+    # DB/cache passwords use the native `*_FILE` support of the binary. The other
+    # secrets have no `_FILE` variant yet, so they are exported here before exec.
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        # Template placeholders ("changeme…") count as empty: the feature behind
+        # them stays disabled instead of running with a weak value.
+        read_secret() {
+          value="$$(cat "/run/secrets/$$1" 2>/dev/null || true)"
+          case "$$value" in changeme*) value="" ;; esac
+          printf '%s' "$$value"
+        }
+        export JWT_SECRET="$$(read_secret rest_api_jwt_secret)"
+        export WEBHOOK_SIGNING_KEY="$$(read_secret rest_api_webhook_signing_key)"
+        export ADMIN_API_TOKEN="$$(read_secret rest_api_admin_api_token)"
+        export BANXICO_TOKEN="$$(read_secret rest_api_banxico_token)"
+        exec ./exchange-rate-api
+    environment:
+      TZ: "${TIME_ZONE}"
+      PORT: "${REST_API_INTERNAL_PORT}"
+      ALLOWED_ORIGINS: "${REST_API_ALLOWED_ORIGINS}"
+      RUST_LOG: "${REST_API_RUST_LOG}"
+      # --- Database (runtime CRUD role; empty DB_USER = stateless mode) ---
+      DB_URL: "${REST_API_DB_URL}"
+      DB_TYPE: "${REST_API_DB_TYPE}"
+      DB_HOST: "${REST_API_DB_HOST}"
+      DB_PORT: "${REST_API_DB_PORT}"
+      DB_NAME: "${REST_API_DB_NAME}"
+      DB_USER: "${REST_API_DB_USER}"
+      DB_PASSWORD_FILE: /run/secrets/postgres_app_password
+      DB_MIGRATE: "${REST_API_DB_MIGRATE}"
+      # --- Database (DDL role for migrations) ---
+      DB_MIGRATE_USER: "${REST_API_DB_MIGRATE_USER}"
+      DB_MIGRATE_PASSWORD_FILE: /run/secrets/postgres_migration_password
+      # --- Cache (in-process unless CACHE_IS_EXTERNAL=Y) ---
+      CACHE_IS_EXTERNAL: "${REST_API_CACHE_IS_EXTERNAL}"
+      CACHE_URL: "${REST_API_CACHE_URL}"
+      CACHE_TYPE: "${REST_API_CACHE_TYPE}"
+      CACHE_HOST: "${REST_API_CACHE_HOST}"
+      CACHE_PORT: "${REST_API_CACHE_PORT}"
+      CACHE_USER: "${REST_API_CACHE_USER}"
+      CACHE_PASSWORD_FILE: /run/secrets/redis_password
+      # --- Scheduler (spec 07) ---
+      SCHEDULER_ENABLED: "${REST_API_SCHEDULER_ENABLED}"
+      SCHEDULER_RELOAD_INTERVAL_S: "${REST_API_SCHEDULER_RELOAD_INTERVAL_S}"
+      SCHEDULER_LOCK_TTL_S: "${REST_API_SCHEDULER_LOCK_TTL_S}"
+      BINANCE_P2P_TRANS_AMOUNT: "${REST_API_BINANCE_P2P_TRANS_AMOUNT}"
+      # --- Notifications (ADR 0013) ---
+      NOTIFICATIONS_ENABLED: "${REST_API_NOTIFICATIONS_ENABLED}"
+      NOTIFICATIONS_POLL_INTERVAL_S: "${REST_API_NOTIFICATIONS_POLL_INTERVAL_S}"
+      WEBHOOK_TIMEOUT_S: "${REST_API_WEBHOOK_TIMEOUT_S}"
+      # --- Accounts + API keys (Fase 4) ---
+      JWT_ACCESS_TTL_S: "${REST_API_JWT_ACCESS_TTL_S}"
+      JWT_REFRESH_TTL_DAYS: "${REST_API_JWT_REFRESH_TTL_DAYS}"
+      API_KEY_ENV: "${REST_API_API_KEY_ENV}"
+      API_KEYS_MAX_PER_USER: "${REST_API_API_KEYS_MAX_PER_USER}"
+      # --- Per-IP limits (NPM in front = 1 hop, ADR 0010) ---
+      RATE_LIMIT_ANON_PER_MIN: "${REST_API_RATE_LIMIT_ANON_PER_MIN}"
+      RATE_LIMIT_AUTH_PER_MIN: "${REST_API_RATE_LIMIT_AUTH_PER_MIN}"
+      TRUSTED_PROXY_HOPS: "${REST_API_TRUSTED_PROXY_HOPS}"
+    ports:
+      - "${REST_API_EXTERNAL_PORT}:${REST_API_INTERNAL_PORT}"
+    networks:
+      - stack_network
+      - database_network
+      - secure_proxy_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${REST_API_INTERNAL_PORT}/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  web:
+    image: ${WEB_IMAGE:-fenixcoreenterprises/exchange-rates-web}:${WEB_IMAGE_TAG:?WEB_IMAGE_TAG required}
+    container_name: "${COMPOSE_PROJECT_NAME}_web"
+    hostname: web
+    restart: on-failure
+    # Nuxt SSR (Node). No swap: memswap_limit == memory.
+    deploy:
+      resources:
+        limits: { cpus: '1.0', memory: 384M }
+        reservations: { memory: 128M }
+    memswap_limit: 384M
+    profiles:
+      - ''
+      - all
+      - front
+      - frontend
+      - web
+    secrets:
+      - web_internal_token
+      - web_session_password
+      - web_captcha_secret_key
+    # Nuxt reads NUXT_* env vars only; secrets are exported from the mounted files.
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        # Template placeholders ("changeme…") count as empty: the feature behind
+        # them stays disabled instead of running with a weak value.
+        read_secret() {
+          value="$$(cat "/run/secrets/$$1" 2>/dev/null || true)"
+          case "$$value" in changeme*) value="" ;; esac
+          printf '%s' "$$value"
+        }
+        export NUXT_INTERNAL_TOKEN="$$(read_secret web_internal_token)"
+        export NUXT_SESSION_PASSWORD="$$(read_secret web_session_password)"
+        export NUXT_CAPTCHA_SECRET_KEY="$$(read_secret web_captcha_secret_key)"
+        exec node .output/server/index.mjs
+    environment:
+      TZ: "${TIME_ZONE}"
+      PORT: "3000"
+      # Server-side only: the BFF calls the API inside the stack network by default.
+      NUXT_API_BASE_URL: "${WEB_API_BASE_URL}"
+      NUXT_RECAPTCHA_MIN_SCORE: "${WEB_RECAPTCHA_MIN_SCORE}"
+      NUXT_PUBLIC_SITE_URL: "${WEB_SITE_URL}"
+      NUXT_PUBLIC_SITE_NAME: "${WEB_SITE_NAME}"
+      NUXT_PUBLIC_CAPTCHA_PROVIDER: "${WEB_CAPTCHA_PROVIDER}"
+      NUXT_PUBLIC_CAPTCHA_SITE_KEY: "${WEB_CAPTCHA_SITE_KEY}"
+      NUXT_PUBLIC_ADSENSE_CLIENT: "${WEB_ADSENSE_CLIENT}"
+      NUXT_PUBLIC_AD_SLOTS_TOP: "${WEB_AD_SLOT_TOP}"
+      NUXT_PUBLIC_AD_SLOTS_IN_FEED: "${WEB_AD_SLOT_IN_FEED}"
+      NUXT_PUBLIC_AD_SLOTS_BOTTOM: "${WEB_AD_SLOT_BOTTOM}"
+      NUXT_PUBLIC_REFRESH_INTERVAL_SECONDS: "${WEB_REFRESH_INTERVAL_SECONDS}"
+    ports:
+      - "${WEB_EXTERNAL_PORT}:3000"
+    networks:
+      - stack_network
+      - secure_proxy_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/robots.txt || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # --- Embedded data services (profiles: db, postgres, cache) ---
+
+  postgres:
+    image: postgres:16.4-alpine3.20
+    container_name: "${COMPOSE_PROJECT_NAME}_postgres-db"
+    hostname: postgres
+    restart: on-failure
+    deploy:
+      resources:
+        limits: { cpus: '1.0', memory: 1G }
+        reservations: { memory: 256M }
+    memswap_limit: 1G
+    profiles:
+      - db
+      - postgres
+    secrets:
+      - postgres_password
+      - postgres_migration_password
+      - postgres_app_password
+      - postgres_readonly_password
+      - postgres_public_password
+    environment:
+      TZ: "${TIME_ZONE}"
+      PGTZ: "${TIME_ZONE}"
+      # Cluster admin (neutral `postgres`). The project roles are created on first
+      # init by postgres/01-create-roles.sh, which also hands DB ownership to the
+      # migration role.
+      POSTGRES_DB: "${REST_API_DB_NAME}"
+      POSTGRES_USER: "${EMBEDDED_POSTGRES_USER}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    ports:
+      - "${EMBEDDED_POSTGRES_EXTERNAL_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/00-set-timezone.sql:/docker-entrypoint-initdb.d/00-set-timezone.sql:ro
+      - ./postgres/01-create-roles.sh:/docker-entrypoint-initdb.d/01-create-roles.sh:ro
+    networks:
+      - stack_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  redis:
+    image: redis:7.4.5-alpine3.21
+    container_name: "${COMPOSE_PROJECT_NAME}_redis-cache"
+    hostname: redis
+    restart: on-failure
+    deploy:
+      resources:
+        limits: { cpus: '0.5', memory: 256M }
+        reservations: { memory: 32M }
+    memswap_limit: 256M
+    profiles:
+      - db
+      - cache
+    secrets:
+      - redis_password
+    environment:
+      TZ: "${TIME_ZONE}"
+    # Redis has no native file-secret support — read at startup.
+    command: ["sh", "-c", "redis-server /usr/local/etc/redis/redis.conf --requirepass \"$$(cat /run/secrets/redis_password)\""]
+    ports:
+      - "${EMBEDDED_REDIS_EXTERNAL_PORT}:6379"
+    volumes:
+      - redis_data:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      - stack_network
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$(cat /run/secrets/redis_password)\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # --- Admin UIs for the embedded data services (profile: db-tools) ---
+
+  pgadmin:
+    image: dpage/pgadmin4:9.5.0
+    container_name: "${COMPOSE_PROJECT_NAME}_pgadmin"
+    restart: on-failure
+    deploy:
+      resources:
+        limits: { cpus: '0.5', memory: 512M }
+    memswap_limit: 512M
+    profiles:
+      - db-tools
+    secrets:
+      - pgadmin_password
+    environment:
+      TZ: "${TIME_ZONE}"
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_DEFAULT_EMAIL}"
+      PGADMIN_DEFAULT_PASSWORD_FILE: /run/secrets/pgadmin_password
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "${PGADMIN_EXTERNAL_PORT}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - stack_network
+
+  redis-commander:
+    image: ghcr.io/joeferner/redis-commander:0.9.1
+    container_name: "${COMPOSE_PROJECT_NAME}_redis-commander"
+    restart: on-failure
+    deploy:
+      resources:
+        limits: { cpus: '0.25', memory: 128M }
+    memswap_limit: 128M
+    profiles:
+      - db-tools
+    secrets:
+      - redis_password
+      - redis_commander_password
+    environment:
+      TZ: "${TIME_ZONE}"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      HTTP_USER: "${REDIS_COMMANDER_USER}"
+      HTTP_PASSWORD_FILE: /run/secrets/redis_commander_password
+    ports:
+      - "${REDIS_COMMANDER_EXTERNAL_PORT}:8081"
+    networks:
+      - stack_network
+
+
+
+networks:
+  stack_network:
+    name: "${COMPOSE_PROJECT_NAME}_network"
+    driver: bridge
+  # `database-stack` network when enabled; otherwise a local network of this stack.
+  database_network:
+    name: "${EXTERNAL_DB_NETWORK}"
+    external: ${EXTERNAL_DB_NETWORK_ENABLED:-false}
+  # `secure-reverse-proxy` network when enabled; otherwise a local network of this stack.
+  secure_proxy_network:
+    name: "${EXTERNAL_PROXY_NETWORK}"
+    external: ${EXTERNAL_PROXY_NETWORK_ENABLED:-false}
+
+
+
+volumes:
+  postgres_data:
+    name: "${COMPOSE_PROJECT_NAME}_postgres_data"
+  redis_data:
+    name: "${COMPOSE_PROJECT_NAME}_redis_data"
+  pgadmin_data:
+    name: "${COMPOSE_PROJECT_NAME}_pgadmin_data"
+
+
+
+# Docker file-secrets — each entry mounts ./secrets/<name>.txt at
+# /run/secrets/<name>. Files must exist: run ./generate_secrets.sh (placeholders)
+# and ./generate_random_secrets.sh (strong random values).
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password.txt
+  postgres_migration_password:
+    file: ./secrets/postgres_migration_password.txt
+  postgres_app_password:
+    file: ./secrets/postgres_app_password.txt
+  postgres_readonly_password:
+    file: ./secrets/postgres_readonly_password.txt
+  postgres_public_password:
+    file: ./secrets/postgres_public_password.txt
+  redis_password:
+    file: ./secrets/redis_password.txt
+  redis_commander_password:
+    file: ./secrets/redis_commander_password.txt
+  pgadmin_password:
+    file: ./secrets/pgadmin_password.txt
+  rest_api_jwt_secret:
+    file: ./secrets/rest_api_jwt_secret.txt
+  rest_api_webhook_signing_key:
+    file: ./secrets/rest_api_webhook_signing_key.txt
+  rest_api_admin_api_token:
+    file: ./secrets/rest_api_admin_api_token.txt
+  rest_api_banxico_token:
+    file: ./secrets/rest_api_banxico_token.txt
+  web_internal_token:
+    file: ./secrets/web_internal_token.txt
+  web_session_password:
+    file: ./secrets/web_session_password.txt
+  web_captcha_secret_key:
+    file: ./secrets/web_captcha_secret_key.txt
