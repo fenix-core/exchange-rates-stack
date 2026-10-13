@@ -1,0 +1,118 @@
+name: Validate deployment
+
+on:
+  pull_request:
+    paths:
+      - 'deployment/**'
+      - '.github/workflows/deployment-validate.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'deployment/**'
+      - '.github/workflows/deployment-validate.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Docker Compose manifest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deployment
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: ShellCheck deployment scripts
+        run: shellcheck ./*.sh scripts/*.sh postgres/*.sh
+
+      - name: Merge template into .env and create placeholder secrets
+        run: |
+          ./generate-env.sh
+          python3 generate_secrets.py secrets_template secrets
+
+      - name: Every compose secret has a template
+        run: |
+          missing=0
+          for name in $(docker compose --profile all --profile db --profile db-tools config --format json | jq -r '.secrets | keys[]'); do
+            [ -f "secrets_template/${name}_template.txt" ] || { echo "::error::no template for secret ${name}"; missing=1; }
+          done
+          exit $missing
+
+      - name: Verify services per profile
+        run: |
+          check() {
+            local expected="$1"; shift
+            local actual
+            actual=$(docker compose "$@" config --services | sort | tr '\n' ',' | sed 's/,$//')
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::[$*] expected: $expected, got: $actual"; return 1
+            fi
+            echo "ok [$*] → $actual"
+          }
+          check "rest-api,web"
+          check "rest-api,web" --profile all
+          for profile in back backend api; do check "rest-api" --profile "$profile"; done
+          for profile in front frontend web; do check "web" --profile "$profile"; done
+          check "postgres,redis" --profile db
+          check "postgres" --profile postgres
+          check "redis" --profile cache
+          check "pgadmin,redis-commander" --profile db-tools
+          check "pgadmin,postgres,redis,redis-commander,rest-api,web" --profile all --profile db --profile db-tools
+
+      - name: Validate optional external networks (enabled)
+        run: |
+          printf 'EXTERNAL_DB_NETWORK_ENABLED=true\nEXTERNAL_DB_NETWORK=database-stack_network\nEXTERNAL_PROXY_NETWORK_ENABLED=true\nEXTERNAL_PROXY_NETWORK=secure-reverse-proxy_network\n' > overwrite.env
+          ./generate-env.sh
+          docker compose --profile all config --format json \
+            | jq -e '.networks.database_network.external == true and .networks.secure_proxy_network.external == true' > /dev/null \
+            || { echo "::error::external networks not marked external when enabled"; exit 1; }
+          rm overwrite.env
+          ./generate-env.sh
+
+      - name: Resource limits on every service (full profile set)
+        run: ./scripts/check-resource-budget.sh -- --profile all --profile db --profile db-tools
+
+      - name: Memory budget of the services deployed on the VPS (≤ 75 % of 12 GiB)
+        run: ./scripts/check-resource-budget.sh --host-mib 12288 --percent 75 -- --profile all
+
+      - name: Smoke test (standalone, embedded db)
+        run: |
+          printf 'REST_API_CACHE_IS_EXTERNAL=Y\nREST_API_SCHEDULER_ENABLED=N\nREST_API_TRUSTED_PROXY_HOPS=0\n' > overwrite.env
+          ./generate-env.sh
+          echo a | python3 generate_random_secrets.py secrets secrets_template
+          docker compose --profile back --profile db up -d --wait --wait-timeout 180
+          curl -fsS "http://localhost:$(grep '^REST_API_EXTERNAL_PORT=' .env | cut -d= -f2)/" > /dev/null
+          roles=$(docker compose exec -T postgres psql -U postgres -d exchange_rates -tAc "select count(*) from pg_roles where rolname like 'exchange_rates_%'")
+          [ "$roles" = "4" ] || { echo "::error::expected 4 project roles, got $roles"; exit 1; }
+          docker compose --profile back --profile db logs rest-api | grep -q 'Database migrations applied' \
+            || { echo "::error::migrations did not run"; docker compose --profile back --profile db logs rest-api; exit 1; }
+
+      - name: Smoke test logs
+        if: failure()
+        run: docker compose --profile all --profile db logs --no-color | tail -n 200
+
+      - name: Tear down
+        if: always()
+        run: docker compose --profile all --profile db --profile db-tools down -v || true
+
+      - name: Verify pinned images exist on Docker Hub
+        run: |
+          api_tag=$(grep '^REST_API_IMAGE_TAG=' .env | cut -d= -f2- | tr -d '"')
+          web_tag=$(grep '^WEB_IMAGE_TAG=' .env | cut -d= -f2- | tr -d '"')
+          echo "REST API tag: $api_tag"
+          echo "Web tag:      $web_tag"
+          docker manifest inspect "fenixcoreenterprises/exchange-rates-api:${api_tag}" > /dev/null \
+            || { echo "::error::REST API image not found on Docker Hub: ${api_tag}"; exit 1; }
+          docker manifest inspect "fenixcoreenterprises/exchange-rates-web:${web_tag}" > /dev/null \
+            || { echo "::error::Web image not found on Docker Hub: ${web_tag} (publish a Release of exchange-rates-web)"; exit 1; }

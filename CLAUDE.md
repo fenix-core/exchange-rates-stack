@@ -1,0 +1,22 @@
+# exchange-rates-stack
+
+Repo de despliegue (Docker Compose) de `exchange-rates-api` (back) + `exchange-rates-web` (front). Todo vive en [`deployment/`](deployment/); guía de uso en [`README.md`](README.md). Plan y ADRs del ecosistema: `../exchange-rates-api/.ai/` (infra: ADR 0008, proxy: ADR 0010, registry: ADR 0014).
+
+## Convenciones
+
+- Patrón heredado de `centro-optico-vicente/deployment`: `env_template.env` (versionado) + `overwrite.env` (local) → `./generate-env.sh` → `.env`; secretos como Docker file-secrets en `deployment/secrets/` (nunca en `.env`).
+- **Perfiles mínimos:** `''` = back + front; `back`/`backend`/`api`, `front`/`frontend`/`web`, `db` (+ `postgres`, `cache`, `db-tools`). Al agregar un servicio, actualizar la verificación de perfiles del workflow y el README.
+- **Redes externas opcionales** con `EXTERNAL_*_NETWORK_ENABLED` + nombre; nunca asumir que `database-stack` / `secure-reverse-proxy` existen.
+- Todo servicio lleva `deploy.resources.limits` (cpu + memoria) y `memswap_limit` igual a la memoria (`scripts/check-resource-budget.sh` lo exige).
+- Imágenes en Docker Hub (`fenixcoreenterprises/*`), tags fijos, nunca `latest`.
+- Código/comentarios de compose y scripts en inglés; docs en español.
+- **Nunca commits directos a `main`** (hook `.githooks/pre-push`: `git config core.hooksPath .githooks`). Sin `Co-Authored-By`.
+- Licencia BUSL-1.1: nunca incorporar GPL/AGPL.
+
+## Verificación
+
+```bash
+cd deployment && ./generate-env.sh && python3 generate_secrets.py secrets_template secrets
+docker compose --profile all --profile db --profile db-tools config --quiet
+./scripts/check-resource-budget.sh -- --profile all --profile db --profile db-tools
+```
