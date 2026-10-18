@@ -5,7 +5,8 @@
 #   - a service has no deploy.resources.limits.memory or .cpus
 #   - memswap_limit is missing or differs from limits.memory (containers must never swap)
 #   - a single service asks for more than --max-cpus CPUs
-#   - the sum of limits.memory exceeds --percent of --host-mib (default 75 % of 12 288 MiB, VPS 6)
+#   - the sum of limits.memory × deploy.replicas exceeds --percent of --host-mib (default 75 % of 12 288 MiB, VPS 6)
+#     (a `docker rollout` briefly doubles the replicas of the service it deploys: keep headroom)
 #
 # Usage (from deployment/):
 #   ./scripts/check-resource-budget.sh [--host-mib 12288] [--percent 75] [--max-cpus 4] [--reserved-mib 0] -- [compose args]
@@ -44,17 +45,18 @@ report="$(jq -r '
   [ .key,
     ((.value.deploy.resources.limits.memory // null) | bytes // -1),
     ((.value.deploy.resources.limits.cpus // null) | if . == null then -1 else tostring | tonumber end),
-    ((.value.memswap_limit // null) | bytes // -1)
+    ((.value.memswap_limit // null) | bytes // -1),
+    ((.value.deploy.replicas // 1) | tostring | tonumber)
   ] | @tsv' <<< "$config")"
 
 budget_mib=$(( HOST_MIB * PERCENT / 100 ))
 total_mib=0
 errors=0
-printf '%-22s %10s %6s %12s\n' SERVICE MEM_MiB CPUS MEMSWAP_MiB
-while IFS=$'\t' read -r name mem cpus memswap; do
+printf '%-22s %10s %6s %12s %8s\n' SERVICE MEM_MiB CPUS MEMSWAP_MiB REPLICAS
+while IFS=$'\t' read -r name mem cpus memswap replicas; do
   mem_mib=$(( ${mem%.*} >= 0 ? ${mem%.*} / 1048576 : -1 ))
   swap_mib=$(( ${memswap%.*} >= 0 ? ${memswap%.*} / 1048576 : -1 ))
-  printf '%-22s %10s %6s %12s\n' "$name" "$mem_mib" "$cpus" "$swap_mib"
+  printf '%-22s %10s %6s %12s %8s\n' "$name" "$mem_mib" "$cpus" "$swap_mib" "$replicas"
   if (( mem_mib < 0 )); then
     echo "::error::${name}: missing deploy.resources.limits.memory"; errors=$(( errors + 1 )); continue
   fi
@@ -66,12 +68,12 @@ while IFS=$'\t' read -r name mem cpus memswap; do
   if (( swap_mib != mem_mib )); then
     echo "::error::${name}: memswap_limit (${swap_mib} MiB) must equal limits.memory (${mem_mib} MiB)"; errors=$(( errors + 1 ))
   fi
-  total_mib=$(( total_mib + mem_mib ))
+  total_mib=$(( total_mib + mem_mib * replicas ))
 done <<< "$report"
 
 grand_total=$(( total_mib + RESERVED_MIB ))
 echo "---"
-echo "Sum of limits.memory: ${total_mib} MiB (+ reserved ${RESERVED_MIB} MiB) = ${grand_total} MiB;" \
+echo "Sum of limits.memory × replicas: ${total_mib} MiB (+ reserved ${RESERVED_MIB} MiB) = ${grand_total} MiB;" \
      "budget ${budget_mib} MiB (${PERCENT}% of ${HOST_MIB} MiB)"
 if (( grand_total > budget_mib )); then
   echo "::error::memory budget exceeded: ${grand_total} MiB > ${budget_mib} MiB"; errors=$(( errors + 1 ))

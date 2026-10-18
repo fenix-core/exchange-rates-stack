@@ -1,13 +1,18 @@
 # Exchange Rates deployment services
 #
 # Profiles (see README):
-#   ''  (default)          rest-api + web
-#   all                     rest-api + web
-#   back | backend | api    rest-api
-#   front | frontend | web  web
+#   ''  (default)          rest-api + web + traefik
+#   all                     rest-api + web + traefik
+#   back | backend | api    rest-api + traefik
+#   front | frontend | web  web + traefik
 #   db                      postgres + redis (embedded)
 #   postgres | cache        each embedded data service alone
 #   db-tools                pgadmin + redis-commander (combine with `db`)
+#
+# Two-tier proxy (ADR 0010): nginx-proxy-manager at the edge (TLS) forwards to
+# this stack's Traefik, which discovers the rest-api / web replicas through
+# Docker labels. Those two services therefore have no `container_name` nor
+# `ports`, so `docker rollout` (deploy.sh) can run old and new side by side.
 #
 # External networks are optional: with EXTERNAL_*_NETWORK_ENABLED=false (default)
 # this stack creates its own local network under that key and runs standalone.
@@ -16,13 +21,68 @@
 name: ${COMPOSE_PROJECT_NAME}
 
 services:
+  # Internal load balancer. Watches only this compose project's containers and
+  # routes by entrypoint: :8181 → rest-api, :3000 → web. Host ports are bound to
+  # TRAEFIK_BIND_ADDRESS (loopback by default); NPM reaches it by container name
+  # over the proxy network.
+  traefik:
+    image: traefik:v3.7.15
+    container_name: "${COMPOSE_PROJECT_NAME}_traefik"
+    hostname: traefik
+    restart: on-failure
+    deploy:
+      resources:
+        limits: { cpus: '0.5', memory: 128M }
+        reservations: { memory: 32M }
+    memswap_limit: 128M
+    profiles:
+      - ''
+      - all
+      - back
+      - backend
+      - api
+      - front
+      - frontend
+      - web
+    command:
+      - --global.checkNewVersion=false
+      - --global.sendAnonymousUsage=false
+      - --log.level=${TRAEFIK_LOG_LEVEL}
+      - --ping=true
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.network=${COMPOSE_PROJECT_NAME}_network
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`${COMPOSE_PROJECT_NAME}`)
+      # Only NPM (proxy network) and the host loopback can reach these
+      # entrypoints, so the X-Forwarded-For chain from NPM is kept and Traefik
+      # appends its hop: the API then needs REST_API_TRUSTED_PROXY_HOPS=2.
+      - --entryPoints.api.address=:8181
+      - --entryPoints.api.forwardedHeaders.insecure=true
+      - --entryPoints.web.address=:3000
+      - --entryPoints.web.forwardedHeaders.insecure=true
+    environment:
+      TZ: "${TIME_ZONE}"
+    ports:
+      - "${TRAEFIK_BIND_ADDRESS}:${REST_API_EXTERNAL_PORT}:8181"
+      - "${TRAEFIK_BIND_ADDRESS}:${WEB_EXTERNAL_PORT}:3000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - stack_network
+      - secure_proxy_network
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
   rest-api:
     image: ${REST_API_IMAGE:-fenixcoreenterprises/exchange-rates-api}:${REST_API_IMAGE_TAG:?REST_API_IMAGE_TAG required}
-    container_name: "${COMPOSE_PROJECT_NAME}_rest-api"
-    hostname: rest-api
     restart: on-failure
     # Rust binary, low footprint. No swap: memswap_limit == memory.
     deploy:
+      replicas: ${REST_API_REPLICAS}
       resources:
         limits: { cpus: '1.0', memory: 256M }
         reservations: { memory: 64M }
@@ -110,26 +170,31 @@ services:
       RATE_LIMIT_ANON_PER_MIN: "${REST_API_RATE_LIMIT_ANON_PER_MIN}"
       RATE_LIMIT_AUTH_PER_MIN: "${REST_API_RATE_LIMIT_AUTH_PER_MIN}"
       TRUSTED_PROXY_HOPS: "${REST_API_TRUSTED_PROXY_HOPS}"
-    ports:
-      - "${REST_API_EXTERNAL_PORT}:${REST_API_INTERNAL_PORT}"
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.api.entrypoints: api
+      traefik.http.routers.api.rule: PathPrefix(`/`)
+      traefik.http.services.api.loadbalancer.server.port: "${REST_API_INTERNAL_PORT}"
+      # Draining on rollout: the old replica fails its healthcheck, Traefik
+      # drops it, in-flight requests finish, then docker-rollout removes it.
+      # Sleep > interval × retries + longest request.
+      docker-rollout.pre-stop-hook: "touch /tmp/drain && sleep 20"
     networks:
       - stack_network
       - database_network
-      - secure_proxy_network
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${REST_API_INTERNAL_PORT}/ || exit 1"]
-      interval: 30s
-      timeout: 5s
+      test: ["CMD-SHELL", "test ! -f /tmp/drain && wget -q -O /dev/null http://127.0.0.1:${REST_API_INTERNAL_PORT}/ || exit 1"]
+      interval: 5s
+      timeout: 3s
       retries: 3
       start_period: 20s
 
   web:
     image: ${WEB_IMAGE:-fenixcoreenterprises/exchange-rates-web}:${WEB_IMAGE_TAG:?WEB_IMAGE_TAG required}
-    container_name: "${COMPOSE_PROJECT_NAME}_web"
-    hostname: web
     restart: on-failure
     # Nuxt SSR (Node). No swap: memswap_limit == memory.
     deploy:
+      replicas: ${WEB_REPLICAS}
       resources:
         limits: { cpus: '1.0', memory: 384M }
         reservations: { memory: 128M }
@@ -174,15 +239,18 @@ services:
       NUXT_PUBLIC_AD_SLOTS_IN_FEED: "${WEB_AD_SLOT_IN_FEED}"
       NUXT_PUBLIC_AD_SLOTS_BOTTOM: "${WEB_AD_SLOT_BOTTOM}"
       NUXT_PUBLIC_REFRESH_INTERVAL_SECONDS: "${WEB_REFRESH_INTERVAL_SECONDS}"
-    ports:
-      - "${WEB_EXTERNAL_PORT}:3000"
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.web.entrypoints: web
+      traefik.http.routers.web.rule: PathPrefix(`/`)
+      traefik.http.services.web.loadbalancer.server.port: "3000"
+      docker-rollout.pre-stop-hook: "touch /tmp/drain && sleep 20"
     networks:
       - stack_network
-      - secure_proxy_network
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/robots.txt || exit 1"]
-      interval: 30s
-      timeout: 5s
+      test: ["CMD-SHELL", "test ! -f /tmp/drain && wget -q -O /dev/null http://127.0.0.1:3000/robots.txt || exit 1"]
+      interval: 5s
+      timeout: 3s
       retries: 3
       start_period: 15s
 

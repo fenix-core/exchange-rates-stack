@@ -6,6 +6,7 @@ Repo de despliegue (Docker Compose) del ecosistema de tasas de cambio:
 |---|---|---|
 | `rest-api` (back) | `fenixcoreenterprises/exchange-rates-api` (configurable: `REST_API_IMAGE`) | [`exchange-rate-api`](https://github.com/fenix-core/exchange-rate-api) |
 | `web` (front) | `fenixcoreenterprises/exchange-rates-web` (configurable: `WEB_IMAGE`) | [`exchange-rates-web`](https://github.com/fenix-core/exchange-rates-web) |
+| `traefik` (proxy interno) | `traefik:v3.7.15` | — |
 | `postgres`, `redis` (db, opcionales) | `postgres:16.4-alpine3.20`, `redis:7.4.5-alpine3.21` | — |
 | `pgadmin`, `redis-commander` (opcionales) | `dpage/pgadmin4`, `redis-commander` | — |
 
@@ -35,10 +36,10 @@ docker compose --profile all --profile db up -d
 
 | Profile | Servicios | Cuándo usarlo |
 |---|---|---|
-| _(default, sin flag)_ | `rest-api`, `web` | Despliegue normal: apps contra Postgres/Redis externos (o sin persistencia) |
-| `all` | `rest-api`, `web` | Alias explícito del default; se compone con `db` / `db-tools` |
-| `back` · `backend` · `api` | `rest-api` | Solo el backend |
-| `front` · `frontend` · `web` | `web` | Solo el frontend (apuntando a una API en otro lado con `WEB_API_BASE_URL`) |
+| _(default, sin flag)_ | `rest-api`, `web`, `traefik` | Despliegue normal: apps contra Postgres/Redis externos (o sin persistencia) |
+| `all` | `rest-api`, `web`, `traefik` | Alias explícito del default; se compone con `db` / `db-tools` |
+| `back` · `backend` · `api` | `rest-api`, `traefik` | Solo el backend |
+| `front` · `frontend` · `web` | `web`, `traefik` | Solo el frontend (apuntando a una API en otro lado con `WEB_API_BASE_URL`) |
 | `db` | `postgres`, `redis` | Base de datos y cache embebidas (local / standalone) |
 | `postgres` | `postgres` | Solo Postgres embebido |
 | `cache` | `redis` | Solo Redis embebido |
@@ -47,6 +48,73 @@ docker compose --profile all --profile db up -d
 Pasar un `--profile` desactiva el default: para API + BD embebida usar `--profile back --profile db`, o `--profile all --profile db` para todo.
 
 `rest-api` espera a que `postgres` y `redis` estén sanos **solo si** están activos (`depends_on … required: false`); así no arranca sin persistencia por una carrera de inicio.
+
+`traefik` acompaña siempre a `rest-api` / `web`: es el único que publica puertos (ver abajo).
+
+---
+
+## Proxy interno (Traefik) — ADR 0010
+
+Modelo de dos capas: **nginx-proxy-manager** (`secure-reverse-proxy`) al borde con TLS → **Traefik de este stack** → réplicas de `rest-api` / `web`.
+
+```
+Internet ─► NPM (TLS, subdominios) ─► exchange-rates_traefik:8181 ─► rest-api-1, rest-api-2…
+                                    └► exchange-rates_traefik:3000 ─► web-1…
+```
+
+- Traefik descubre las réplicas por **labels Docker** y solo mira contenedores de este proyecto compose (`com.docker.compose.project`). Una réplica entra al pool cuando su healthcheck pasa y sale cuando falla.
+- `rest-api` y `web` **no tienen `container_name` ni `ports`**: así `docker rollout` puede correr la versión vieja y la nueva en paralelo. La CI lo exige.
+- Traefik publica `REST_API_EXTERNAL_PORT` y `WEB_EXTERNAL_PORT` **solo en `TRAEFIK_BIND_ADDRESS`** (`127.0.0.1` por defecto): accesible desde el host, no desde internet. NPM entra por la red del proxy.
+- Conserva el `X-Forwarded-For` de NPM y agrega su salto: con NPM delante la API usa `REST_API_TRUSTED_PROXY_HOPS=2` (default); accediendo directo al Traefik (localhost), `1`.
+- El BFF de la web llama a la API por `http://traefik:8181` (`WEB_API_BASE_URL`), así sigue respondiendo durante un rollout de la API.
+- Réplicas en régimen normal: `REST_API_REPLICAS` / `WEB_REPLICAS` (default `1`; ADR 0008 apunta a 2 para la API).
+
+---
+
+## Deploy sin downtime (`deploy.sh` + docker-rollout)
+
+Requisito una vez por host: el plugin [`docker-rollout`](https://github.com/wowu/docker-rollout) (MIT).
+
+```bash
+mkdir -p ~/.docker/cli-plugins
+curl -fsSL https://raw.githubusercontent.com/wowu/docker-rollout/v0.14/docker-rollout -o ~/.docker/cli-plugins/docker-rollout
+chmod +x ~/.docker/cli-plugins/docker-rollout
+```
+
+```bash
+cd deployment
+./deploy.sh rest-api 0.0.020-alpine      # fija el tag en overwrite.env, pull, rollout, verifica vía Traefik
+./deploy.sh web 0.0.002-alpine
+./deploy.sh all                          # re-despliega los tags ya fijados (API y luego web)
+./deploy.sh --backup exchange-rates rest-api 0.0.020-alpine   # backup-stack run antes del rollout
+```
+
+Qué hace: valida el tag (nunca `latest`) → lo fija en `overwrite.env` y regenera `.env` → `docker compose pull` (un tag inexistente aborta antes de tocar nada) → backup opcional → asegura `traefik` → `docker rollout` (duplica réplicas, espera healthy, **drena** las viejas con el hook `docker-rollout.pre-stop-hook` y las elimina) → verifica la respuesta a través de Traefik. Si el servicio no corría, hace el primer `up`.
+
+- **Rollback:** el mismo comando con el tag anterior.
+- **Draining:** el hook crea `/tmp/drain` en la réplica vieja, su healthcheck falla, Traefik la saca del pool y espera 20 s a que terminen los requests en curso. Los labels se leen del contenedor viejo: el hook aplica a partir del segundo deploy con este compose.
+- **Migraciones:** la réplica nueva aplica las migraciones al arrancar mientras la vieja sigue sirviendo → solo cambios compatibles hacia atrás (expand/contract); los destructivos, en dos releases.
+- Timeout de salud configurable con `ROLLOUT_TIMEOUT_S` (default 180).
+- La CI ejecuta un rollout real con 2 réplicas y carga continua: falla si un solo request falla.
+
+---
+
+## Backups (`backup-stack`)
+
+Los dumps los hace [`backup-stack`](https://github.com/fenix-core/backup-stack) en el host (pg_dump dentro del contenedor de Postgres, cifrado `age`, subida a S3/R2, verificación, retención, restore-test mensual, métricas). Este repo solo aporta el target:
+
+```bash
+sudo cp deployment/backup/exchange-rates.env.example /etc/backup-stack/targets/exchange-rates.env
+sudo nano /etc/backup-stack/targets/exchange-rates.env    # PG_CONTAINER, HC_URL, HC_URL_RESTORE
+sudo backup-stack run exchange-rates
+sudo backup-stack restore-test exchange-rates
+sudo backup-stack schedule                                 # timers systemd
+```
+
+- `PG_CONTAINER`: `database-stack_postgres-db` en producción; `exchange-rates_postgres-db` con el Postgres embebido.
+- Roles `stack_backup` / `stack_restore`: una vez por servidor Postgres con `sql/roles-postgres.sql` de `backup-stack` (el comando exacto está en su cabecera, cambiando el contenedor si es el embebido).
+- Frecuencia 3×/día (RPO ≤ 8 h), `KEEP_LAST=90` ≈ 30 días + copia mensual; el restore-test valida conteos de tablas de `app` y que `app.rates` no esté vacía.
+- Antes de un deploy con migraciones: `./deploy.sh --backup exchange-rates …`.
 
 ---
 
@@ -83,7 +151,7 @@ WEB_SITE_URL=https://tasas.example.com
 docker compose up -d                               # profile '' → rest-api + web
 ```
 
-En nginx-proxy-manager: proxy host de la API → `exchange-rates_rest-api:8181`; de la web → `exchange-rates_web:3000`. Con NPM delante, `REST_API_TRUSTED_PROXY_HOPS=1` (default).
+En nginx-proxy-manager: proxy host de la API → `exchange-rates_traefik:8181`; de la web → `exchange-rates_traefik:3000`. Con NPM + Traefik delante, `REST_API_TRUSTED_PROXY_HOPS=2` (default). Para actualizar versiones usar `./deploy.sh` (ver arriba), no `docker compose up`.
 
 `create-external-db-roles.sh` es idempotente: re-ejecutarlo tras rotar secretos solo sincroniza las contraseñas.
 
@@ -99,14 +167,18 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `TIME_ZONE` | `America/Caracas` | TZ de todos los contenedores |
 | `REST_API_IMAGE` | `fenixcoreenterprises/exchange-rates-api` | Imagen de la API; con host si es otro registry (`ghcr.io/…`) |
 | `REST_API_IMAGE_TAG` | `0.0.019-alpine` | Tag de la API (obligatorio, nunca `latest`) |
-| `REST_API_EXTERNAL_PORT` | `8181` | Puerto host de la API |
+| `TRAEFIK_BIND_ADDRESS` | `127.0.0.1` | Dirección del host donde Traefik publica los puertos de la API y la web |
+| `REST_API_REPLICAS` | `1` | Réplicas de la API (`docker rollout` duplica temporalmente) |
+| `REST_API_EXTERNAL_PORT` | `8181` | Puerto host de la API (vía Traefik) |
+| `REST_API_TRUSTED_PROXY_HOPS` | `2` | Proxies delante de la API: 2 = NPM + Traefik; 1 = solo Traefik |
 | `REST_API_DB_HOST` | `postgres` | `postgres` (embebido) o `database-stack_postgres-db` |
 | `REST_API_DB_USER` | `exchange_rates_app` | Vacío = API sin persistencia |
 | `REST_API_CACHE_IS_EXTERNAL` | `N` | `Y` para usar Redis (`REST_API_CACHE_HOST`) |
 | `WEB_IMAGE` | `fenixcoreenterprises/exchange-rates-web` | Imagen de la web; con host si es otro registry |
 | `WEB_IMAGE_TAG` | `0.0.001-alpine` | Tag de la web (`<release>-alpine` de `exchange-rates-web`) |
-| `WEB_EXTERNAL_PORT` | `8180` | Puerto host de la web |
-| `WEB_API_BASE_URL` | `http://rest-api:8181` | API que consume el BFF de Nuxt (red interna) |
+| `WEB_REPLICAS` | `1` | Réplicas de la web |
+| `WEB_EXTERNAL_PORT` | `8180` | Puerto host de la web (vía Traefik) |
+| `WEB_API_BASE_URL` | `http://traefik:8181` | API que consume el BFF de Nuxt (red interna, vía Traefik) |
 | `WEB_SITE_URL` | `http://localhost:8180` | URL pública (canonical, sitemap) |
 | `WEB_CAPTCHA_PROVIDER` / `WEB_CAPTCHA_SITE_KEY` | vacío | `turnstile` o `recaptcha` |
 | `WEB_ADSENSE_CLIENT` / `WEB_AD_SLOT_*` | vacío | AdSense; vacío = sin anuncios |
@@ -142,7 +214,7 @@ Docker file-secrets en `deployment/secrets/<nombre>.txt`, montados en `/run/secr
 
 ## Validación
 
-[`deployment-validate.yml`](.github/workflows/deployment-validate.yml) corre en cada PR: shellcheck, servicios por perfil, redes externas, límites de CPU/RAM (≤ 75 % de 12 GiB), smoke test standalone (`back` + `db`: 4 roles + migraciones) e imágenes fijadas existentes en su registry.
+[`deployment-validate.yml`](.github/workflows/deployment-validate.yml) corre en cada PR: shellcheck, servicios por perfil, `rest-api`/`web` sin `container_name` ni `ports`, redes externas, límites de CPU/RAM × réplicas (≤ 75 % de 12 GiB), smoke test standalone (`back` + `db`: 4 roles + migraciones, vía Traefik), rollout sin downtime con 2 réplicas bajo carga e imágenes fijadas existentes en su registry.
 
 ```bash
 cd deployment && ./scripts/check-resource-budget.sh -- --profile all --profile db
