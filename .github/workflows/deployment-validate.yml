@@ -118,8 +118,8 @@ jobs:
           for attempt in $(seq 1 15); do curl -fsS -o /dev/null "$url" && break; sleep 2; done
           curl -fsS -o /dev/null "$url" || { echo "::error::/v1 does not answer through traefik"; exit 1; }
           logs() { docker compose --profile back --profile db --profile worker logs "$1"; }
-          logs rest-api-worker | grep -q 'role="worker"' || { echo "::error::worker did not start as APP_ROLE=worker"; logs rest-api-worker; exit 1; }
-          logs rest-api | grep -q 'role="api"' || { echo "::error::rest-api did not restart as APP_ROLE=api"; logs rest-api; exit 1; }
+          logs rest-api-worker | grep -q 'Process role: api=false jobs=true' || { echo "::error::worker did not start as APP_ROLE=worker"; logs rest-api-worker; exit 1; }
+          logs rest-api | grep -q 'Process role: api=true jobs=false' || { echo "::error::rest-api did not restart as APP_ROLE=api"; logs rest-api; exit 1; }
           docker compose --profile back --profile db --profile worker rm -sf rest-api-worker
           sed -i '/^REST_API_APP_ROLE=/d' overwrite.env
           ./generate-env.sh
