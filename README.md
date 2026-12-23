@@ -106,7 +106,7 @@ Qué hace: valida el tag (nunca `latest`) → lo fija en `overwrite.env` y regen
 
 ### Primer despliegue de la app de gestión
 
-Requiere un Release publicado de `exchange-rates-frontend` y la API en **`0.0.020` o superior** (la `0.0.019` fijada por defecto no tiene login), con las cuentas activas (`rest_api_jwt_secret` + base de datos).
+Requiere un Release publicado de `exchange-rates-frontend` y la API en **`0.0.020` o superior** (las anteriores no tienen login), con las cuentas activas (`rest_api_jwt_secret` + base de datos).
 
 ```bash
 ./generate_secrets.sh                    # crea el archivo que falte con su placeholder
@@ -187,7 +187,7 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `COMPOSE_PROJECT_NAME` | `exchange-rates` | Prefijo de contenedores, redes y volúmenes |
 | `TIME_ZONE` | `America/Caracas` | TZ de todos los contenedores |
 | `REST_API_IMAGE` | `fenixcoreenterprises/exchange-rates-api` | Imagen de la API; con host si es otro registry (`ghcr.io/…`) |
-| `REST_API_IMAGE_TAG` | `0.0.019-alpine` | Tag de la API (obligatorio, nunca `latest`) |
+| `REST_API_IMAGE_TAG` | `0.0.021-alpine` | Tag de la API (obligatorio, nunca `latest`) |
 | `TRAEFIK_BIND_ADDRESS` | `127.0.0.1` | Dirección del host donde Traefik publica los puertos de la API, la web y el frontend |
 | `REST_API_REPLICAS` | `1` | Réplicas de la API (`docker rollout` duplica temporalmente) |
 | `REST_API_EXTERNAL_PORT` | `8181` | Puerto host de la API (vía Traefik) |
