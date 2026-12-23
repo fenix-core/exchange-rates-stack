@@ -113,7 +113,10 @@ jobs:
           printf 'REST_API_APP_ROLE=api\n' >> overwrite.env
           ./generate-env.sh
           docker compose --profile back --profile db --profile worker up -d --wait --wait-timeout 180
-          curl -fsS "http://localhost:$(grep '^REST_API_EXTERNAL_PORT=' .env | cut -d= -f2)/v1" > /dev/null
+          # Traefik picks the recreated rest-api up from Docker events: give it a few seconds.
+          url="http://localhost:$(grep '^REST_API_EXTERNAL_PORT=' .env | cut -d= -f2)/v1"
+          for attempt in $(seq 1 15); do curl -fsS -o /dev/null "$url" && break; sleep 2; done
+          curl -fsS -o /dev/null "$url" || { echo "::error::/v1 does not answer through traefik"; exit 1; }
           logs() { docker compose --profile back --profile db --profile worker logs "$1"; }
           logs rest-api-worker | grep -q 'role="worker"' || { echo "::error::worker did not start as APP_ROLE=worker"; logs rest-api-worker; exit 1; }
           logs rest-api | grep -q 'role="api"' || { echo "::error::rest-api did not restart as APP_ROLE=api"; logs rest-api; exit 1; }
