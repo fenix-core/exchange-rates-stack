@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 #
-# Zero-downtime deploy of rest-api / web with docker-rollout behind the stack's
+# Zero-downtime deploy of rest-api / web / frontend with docker-rollout behind the stack's
 # Traefik (ADR 0010): new replicas start next to the old ones, Traefik routes to
 # them once healthy, the old ones drain (pre-stop hook label) and are removed.
 #
 # Usage (from deployment/):
 #   ./deploy.sh rest-api 0.0.020-alpine     # pin the tag in overwrite.env, then roll out
 #   ./deploy.sh web 0.0.002-alpine
+#   ./deploy.sh frontend 0.0.002-alpine     # management app (profile `admin`)
 #   ./deploy.sh rest-api                    # roll out what .env already pins
 #   ./deploy.sh all                         # rest-api, then web
 #   ./deploy.sh --backup exchange-rates rest-api 0.0.020-alpine
@@ -25,7 +26,7 @@ ROLLOUT_TIMEOUT_S="${ROLLOUT_TIMEOUT_S:-180}"
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '7,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '7,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 backup_target=""
 while (( $# > 0 )); do
@@ -42,6 +43,7 @@ tag="${2:-}"
 case "$service" in
   rest-api) tag_variable="REST_API_IMAGE_TAG"; services=(rest-api) ;;
   web) tag_variable="WEB_IMAGE_TAG"; services=(web) ;;
+  frontend) tag_variable="FRONTEND_IMAGE_TAG"; services=(frontend) ;;
   all) [[ -z "$tag" ]] || die "'all' rolls out the pinned tags; pass a tag per service instead"; services=(rest-api web) ;;
   *) usage ;;
 esac
@@ -121,6 +123,7 @@ for name in "${services[@]}"; do
   case "$name" in
     rest-api) check_through_traefik "http://${bind_address}:$(env_value REST_API_EXTERNAL_PORT)/" ;;
     web) check_through_traefik "http://${bind_address}:$(env_value WEB_EXTERNAL_PORT)/robots.txt" ;;
+    frontend) check_through_traefik "http://${bind_address}:$(env_value FRONTEND_EXTERNAL_PORT)/health" ;;
   esac
   docker compose ps --format 'table {{.Name}}\t{{.Image}}\t{{.Status}}' "$name"
 done

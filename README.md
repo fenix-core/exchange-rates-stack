@@ -5,7 +5,8 @@ Repo de despliegue (Docker Compose) del ecosistema de tasas de cambio:
 | Servicio | Imagen | Repo |
 |---|---|---|
 | `rest-api` (back) | `fenixcoreenterprises/exchange-rates-api` (configurable: `REST_API_IMAGE`) | [`exchange-rate-api`](https://github.com/fenix-core/exchange-rate-api) |
-| `web` (front) | `fenixcoreenterprises/exchange-rates-web` (configurable: `WEB_IMAGE`) | [`exchange-rates-web`](https://github.com/fenix-core/exchange-rates-web) |
+| `web` (portal público) | `fenixcoreenterprises/exchange-rates-web` (configurable: `WEB_IMAGE`) | [`exchange-rates-web`](https://github.com/fenix-core/exchange-rates-web) |
+| `frontend` (app de gestión, opcional) | `fenixcoreenterprises/exchange-rates-frontend` (configurable: `FRONTEND_IMAGE`) | [`exchange-rates-frontend`](https://github.com/fenix-core/exchange-rates-frontend) |
 | `traefik` (proxy interno) | `traefik:v3.7.15` | — |
 | `postgres`, `redis` (db, opcionales) | `postgres:16.4-alpine3.20`, `redis:7.4.5-alpine3.21` | — |
 | `pgadmin`, `redis-commander` (opcionales) | `dpage/pgadmin4`, `redis-commander` | — |
@@ -39,7 +40,8 @@ docker compose --profile all --profile db up -d
 | _(default, sin flag)_ | `rest-api`, `web`, `traefik` | Despliegue normal: apps contra Postgres/Redis externos (o sin persistencia) |
 | `all` | `rest-api`, `web`, `traefik` | Alias explícito del default; se compone con `db` / `db-tools` |
 | `back` · `backend` · `api` | `rest-api`, `traefik` | Solo el backend |
-| `front` · `frontend` · `web` | `web`, `traefik` | Solo el frontend (apuntando a una API en otro lado con `WEB_API_BASE_URL`) |
+| `front` · `frontend` · `web` | `web`, `traefik` | Solo el portal público (apuntando a una API en otro lado con `WEB_API_BASE_URL`) |
+| `admin` | `frontend`, `traefik` | App de gestión; combinar con los demás (`--profile all --profile admin`) |
 | `db` | `postgres`, `redis` | Base de datos y cache embebidas (local / standalone) |
 | `postgres` | `postgres` | Solo Postgres embebido |
 | `cache` | `redis` | Solo Redis embebido |
@@ -49,7 +51,9 @@ Pasar un `--profile` desactiva el default: para API + BD embebida usar `--profil
 
 `rest-api` espera a que `postgres` y `redis` estén sanos **solo si** están activos (`depends_on … required: false`); así no arranca sin persistencia por una carrera de inicio.
 
-`traefik` acompaña siempre a `rest-api` / `web`: es el único que publica puertos (ver abajo).
+`traefik` acompaña siempre a `rest-api` / `web` / `frontend`: es el único que publica puertos (ver abajo).
+
+El profile `frontend` es un alias histórico de `web`; la app de gestión (servicio `frontend`) se activa con `admin` y no entra en el default ni en `all`.
 
 ---
 
@@ -60,14 +64,16 @@ Modelo de dos capas: **nginx-proxy-manager** (`secure-reverse-proxy`) al borde c
 ```
 Internet ─► NPM (TLS, subdominios) ─► exchange-rates_traefik:8181 ─► rest-api-1, rest-api-2…
                                     └► exchange-rates_traefik:3000 ─► web-1…
+                                    └► exchange-rates_traefik:3001 ─► frontend-1 (profile admin)
 ```
 
 - Traefik descubre las réplicas por **labels Docker** y solo mira contenedores de este proyecto compose (`com.docker.compose.project`). Una réplica entra al pool cuando su healthcheck pasa y sale cuando falla.
-- `rest-api` y `web` **no tienen `container_name` ni `ports`**: así `docker rollout` puede correr la versión vieja y la nueva en paralelo. La CI lo exige.
-- Traefik publica `REST_API_EXTERNAL_PORT` y `WEB_EXTERNAL_PORT` **solo en `TRAEFIK_BIND_ADDRESS`** (`127.0.0.1` por defecto): accesible desde el host, no desde internet. NPM entra por la red del proxy.
+- `rest-api`, `web` y `frontend` **no tienen `container_name` ni `ports`**: así `docker rollout` puede correr la versión vieja y la nueva en paralelo. La CI lo exige.
+- Traefik publica `REST_API_EXTERNAL_PORT`, `WEB_EXTERNAL_PORT` y `FRONTEND_EXTERNAL_PORT` **solo en `TRAEFIK_BIND_ADDRESS`** (`127.0.0.1` por defecto): accesible desde el host, no desde internet. NPM entra por la red del proxy.
 - Conserva el `X-Forwarded-For` de NPM y agrega su salto: con NPM delante la API usa `REST_API_TRUSTED_PROXY_HOPS=2` (default); accediendo directo al Traefik (localhost), `1`.
 - El BFF de la web llama a la API por `http://traefik:8181` (`WEB_API_BASE_URL`), así sigue respondiendo durante un rollout de la API.
-- Réplicas en régimen normal: `REST_API_REPLICAS` / `WEB_REPLICAS` (default `1`; ADR 0008 apunta a 2 para la API).
+- El BFF de `frontend` llama directo a `http://rest-api:8181` (`FRONTEND_API_BASE_URL`): pasar por Traefik agregaría un salto y la API aplicaría el límite de login a la IP del proxy, no a la del visitante. A cambio, puede fallar alguna petición suelta durante un rollout de la API.
+- Réplicas en régimen normal: `REST_API_REPLICAS` / `WEB_REPLICAS` (default `1`; ADR 0008 apunta a 2 para la API). `frontend` corre siempre con una (ADR 0002 de su repo).
 
 ---
 
@@ -85,6 +91,7 @@ chmod +x ~/.docker/cli-plugins/docker-rollout
 cd deployment
 ./deploy.sh rest-api 0.0.020-alpine      # fija el tag en overwrite.env, pull, rollout, verifica vía Traefik
 ./deploy.sh web 0.0.002-alpine
+./deploy.sh frontend 0.0.002-alpine      # app de gestión (profile admin)
 ./deploy.sh all                          # re-despliega los tags ya fijados (API y luego web)
 ./deploy.sh --backup exchange-rates rest-api 0.0.020-alpine   # backup-stack run antes del rollout
 ```
@@ -96,6 +103,20 @@ Qué hace: valida el tag (nunca `latest`) → lo fija en `overwrite.env` y regen
 - **Migraciones:** la réplica nueva aplica las migraciones al arrancar mientras la vieja sigue sirviendo → solo cambios compatibles hacia atrás (expand/contract); los destructivos, en dos releases.
 - Timeout de salud configurable con `ROLLOUT_TIMEOUT_S` (default 180).
 - La CI ejecuta un rollout real con 2 réplicas y carga continua: falla si un solo request falla.
+
+### Primer despliegue de la app de gestión
+
+Requiere un Release publicado de `exchange-rates-frontend` y la API en **`0.0.020` o superior** (las anteriores no tienen login), con las cuentas activas (`rest_api_jwt_secret` + base de datos).
+
+```bash
+./generate_secrets.sh                    # crea el archivo que falte con su placeholder
+./generate_random_secrets.sh             # elegir frontend_session_password
+./deploy.sh frontend <tag>
+```
+
+- La primera vez que se aplica este compose, Traefik se recrea para abrir el puerto nuevo: unos segundos de corte en la API y la web.
+- En nginx-proxy-manager, un subdominio propio → `exchange-rates_traefik:3001`, **con TLS**: la cookie de sesión es `Secure`. Conviene restringirlo por IP o VPN (Access List).
+- Para entrar hace falta una cuenta con roles de staff; el primer `super_admin` se asigna con el token break-glass de la API.
 
 ---
 
@@ -151,7 +172,7 @@ WEB_SITE_URL=https://tasas.example.com
 docker compose up -d                               # profile '' → rest-api + web
 ```
 
-En nginx-proxy-manager: proxy host de la API → `exchange-rates_traefik:8181`; de la web → `exchange-rates_traefik:3000`. Con NPM + Traefik delante, `REST_API_TRUSTED_PROXY_HOPS=2` (default). Para actualizar versiones usar `./deploy.sh` (ver arriba), no `docker compose up`.
+En nginx-proxy-manager: proxy host de la API → `exchange-rates_traefik:8181`; de la web → `exchange-rates_traefik:3000`; de la app de gestión → `exchange-rates_traefik:3001`. Con NPM + Traefik delante, `REST_API_TRUSTED_PROXY_HOPS=2` (default). Para actualizar versiones usar `./deploy.sh` (ver arriba), no `docker compose up`.
 
 `create-external-db-roles.sh` es idempotente: re-ejecutarlo tras rotar secretos solo sincroniza las contraseñas.
 
@@ -166,8 +187,8 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `COMPOSE_PROJECT_NAME` | `exchange-rates` | Prefijo de contenedores, redes y volúmenes |
 | `TIME_ZONE` | `America/Caracas` | TZ de todos los contenedores |
 | `REST_API_IMAGE` | `fenixcoreenterprises/exchange-rates-api` | Imagen de la API; con host si es otro registry (`ghcr.io/…`) |
-| `REST_API_IMAGE_TAG` | `0.0.019-alpine` | Tag de la API (obligatorio, nunca `latest`) |
-| `TRAEFIK_BIND_ADDRESS` | `127.0.0.1` | Dirección del host donde Traefik publica los puertos de la API y la web |
+| `REST_API_IMAGE_TAG` | `0.0.021-alpine` | Tag de la API (obligatorio, nunca `latest`) |
+| `TRAEFIK_BIND_ADDRESS` | `127.0.0.1` | Dirección del host donde Traefik publica los puertos de la API, la web y el frontend |
 | `REST_API_REPLICAS` | `1` | Réplicas de la API (`docker rollout` duplica temporalmente) |
 | `REST_API_EXTERNAL_PORT` | `8181` | Puerto host de la API (vía Traefik) |
 | `REST_API_TRUSTED_PROXY_HOPS` | `2` | Proxies delante de la API: 2 = NPM + Traefik; 1 = solo Traefik |
@@ -180,6 +201,10 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `WEB_EXTERNAL_PORT` | `8180` | Puerto host de la web (vía Traefik) |
 | `WEB_API_BASE_URL` | `http://traefik:8181` | API que consume el BFF de Nuxt (red interna, vía Traefik) |
 | `WEB_SITE_URL` | `http://localhost:8180` | URL pública (canonical, sitemap) |
+| `FRONTEND_IMAGE` | `fenixcoreenterprises/exchange-rates-frontend` | Imagen de la app de gestión |
+| `FRONTEND_IMAGE_TAG` | `0.0.002-alpine` | Tag de la app de gestión (`<release>-alpine` de `exchange-rates-frontend`) |
+| `FRONTEND_EXTERNAL_PORT` | `8182` | Puerto host de la app de gestión (vía Traefik) |
+| `FRONTEND_API_BASE_URL` | `http://rest-api:8181` | API que consume su BFF (red interna, sin Traefik) |
 | `WEB_CAPTCHA_PROVIDER` / `WEB_CAPTCHA_SITE_KEY` | vacío | `turnstile` o `recaptcha` |
 | `WEB_ADSENSE_CLIENT` / `WEB_AD_SLOT_*` | vacío | AdSense; vacío = sin anuncios |
 
@@ -203,6 +228,7 @@ Docker file-secrets en `deployment/secrets/<nombre>.txt`, montados en `/run/secr
 | `rest_api_admin_api_token` | ✅ | Token break-glass de `/admin/*` |
 | `web_internal_token` | ✅ | SSR → BFF sin captcha |
 | `web_session_password` | ✅ | Cookie sellada de "humano verificado" |
+| `frontend_session_password` | ✅ | Cookie de sesión de la app de gestión (placeholder = login desactivado) |
 | `web_captcha_secret_key` | ✋ manual | Secret de Turnstile / reCAPTCHA |
 | `rest_api_banxico_token` | ✋ manual | Proveedor MX/Banxico (opcional) |
 
@@ -214,7 +240,7 @@ Docker file-secrets en `deployment/secrets/<nombre>.txt`, montados en `/run/secr
 
 ## Validación
 
-[`deployment-validate.yml`](.github/workflows/deployment-validate.yml) corre en cada PR: shellcheck, servicios por perfil, `rest-api`/`web` sin `container_name` ni `ports`, redes externas, límites de CPU/RAM × réplicas (≤ 75 % de 12 GiB), smoke test standalone (`back` + `db`: 4 roles + migraciones, vía Traefik), rollout sin downtime con 2 réplicas bajo carga e imágenes fijadas existentes en su registry.
+[`deployment-validate.yml`](.github/workflows/deployment-validate.yml) corre en cada PR: shellcheck, servicios por perfil, `rest-api`/`web`/`frontend` sin `container_name` ni `ports`, redes externas, límites de CPU/RAM × réplicas (≤ 75 % de 12 GiB), smoke test standalone (`back` + `db`: 4 roles + migraciones, vía Traefik), rollout sin downtime con 2 réplicas bajo carga e imágenes fijadas existentes en su registry.
 
 ```bash
 cd deployment && ./scripts/check-resource-budget.sh -- --profile all --profile db

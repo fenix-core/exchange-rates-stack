@@ -44,7 +44,7 @@ jobs:
       - name: Every compose secret has a template
         run: |
           missing=0
-          for name in $(docker compose --profile all --profile db --profile db-tools config --format json | jq -r '.secrets | keys[]'); do
+          for name in $(docker compose --profile all --profile admin --profile db --profile db-tools config --format json | jq -r '.secrets | keys[]'); do
             [ -f "secrets_template/${name}_template.txt" ] || { echo "::error::no template for secret ${name}"; missing=1; }
           done
           exit $missing
@@ -64,6 +64,8 @@ jobs:
           check "rest-api,traefik,web" --profile all
           for profile in back backend api; do check "rest-api,traefik" --profile "$profile"; done
           for profile in front frontend web; do check "traefik,web" --profile "$profile"; done
+          check "frontend,traefik" --profile admin
+          check "frontend,rest-api,traefik,web" --profile all --profile admin
           check "postgres,redis" --profile db
           check "postgres" --profile postgres
           check "redis" --profile cache
@@ -72,9 +74,9 @@ jobs:
 
       - name: Rolled-out services have no container_name nor ports (docker-rollout)
         run: |
-          docker compose --profile all config --format json \
-            | jq -e '[.services["rest-api"], .services.web] | all(has("container_name") or has("ports") | not)' > /dev/null \
-            || { echo "::error::rest-api/web must not define container_name or ports (Traefik publishes them)"; exit 1; }
+          docker compose --profile all --profile admin config --format json \
+            | jq -e '[.services["rest-api"], .services.web, .services.frontend] | all(has("container_name") or has("ports") | not)' > /dev/null \
+            || { echo "::error::rest-api/web/frontend must not define container_name or ports (Traefik publishes them)"; exit 1; }
 
       - name: Validate optional external networks (enabled)
         run: |
@@ -87,10 +89,10 @@ jobs:
           ./generate-env.sh
 
       - name: Resource limits on every service (full profile set)
-        run: ./scripts/check-resource-budget.sh -- --profile all --profile db --profile db-tools
+        run: ./scripts/check-resource-budget.sh -- --profile all --profile admin --profile db --profile db-tools
 
       - name: Memory budget of the services deployed on the VPS (≤ 75 % of 12 GiB)
-        run: ./scripts/check-resource-budget.sh --host-mib 12288 --percent 75 -- --profile all
+        run: ./scripts/check-resource-budget.sh --host-mib 12288 --percent 75 -- --profile all --profile admin
 
       - name: Smoke test (standalone, embedded db)
         run: |
@@ -139,7 +141,7 @@ jobs:
 
       - name: Tear down
         if: always()
-        run: docker compose --profile all --profile db --profile db-tools down -v || true
+        run: docker compose --profile all --profile admin --profile db --profile db-tools down -v || true
 
       - name: Verify pinned images exist in the registry
         run: |
@@ -152,3 +154,7 @@ jobs:
             || { echo "::error::REST API image not found: ${api_image}"; exit 1; }
           docker manifest inspect "$web_image" > /dev/null \
             || { echo "::error::Web image not found: ${web_image} (publish a Release of exchange-rates-web)"; exit 1; }
+          # Opt-in service whose first Release may still be pending: warn only.
+          frontend_image="$(value FRONTEND_IMAGE):$(value FRONTEND_IMAGE_TAG)"
+          docker manifest inspect "$frontend_image" > /dev/null \
+            || echo "::warning::Frontend image not found: ${frontend_image} (publish a Release of exchange-rates-frontend)"
