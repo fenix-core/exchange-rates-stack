@@ -163,6 +163,10 @@ services:
       SCHEDULER_RELOAD_INTERVAL_S: "${REST_API_SCHEDULER_RELOAD_INTERVAL_S}"
       SCHEDULER_LOCK_TTL_S: "${REST_API_SCHEDULER_LOCK_TTL_S}"
       BINANCE_P2P_TRANS_AMOUNT: "${REST_API_BINANCE_P2P_TRANS_AMOUNT}"
+      # --- Providers (API >= 0.0.022) ---
+      PROVIDERS_ENABLED: "${REST_API_PROVIDERS_ENABLED}"
+      PROVIDER_CIRCUIT_THRESHOLD: "${REST_API_PROVIDER_CIRCUIT_THRESHOLD}"
+      PROVIDER_CIRCUIT_COOLDOWN_S: "${REST_API_PROVIDER_CIRCUIT_COOLDOWN_S}"
       # --- Notifications (ADR 0013) ---
       NOTIFICATIONS_ENABLED: "${REST_API_NOTIFICATIONS_ENABLED}"
       NOTIFICATIONS_POLL_INTERVAL_S: "${REST_API_NOTIFICATIONS_POLL_INTERVAL_S}"
@@ -176,6 +180,14 @@ services:
       RATE_LIMIT_ANON_PER_MIN: "${REST_API_RATE_LIMIT_ANON_PER_MIN}"
       RATE_LIMIT_AUTH_PER_MIN: "${REST_API_RATE_LIMIT_AUTH_PER_MIN}"
       TRUSTED_PROXY_HOPS: "${REST_API_TRUSTED_PROXY_HOPS}"
+      # --- Lifecycle and observability (API >= 0.0.022) ---
+      APP_MODE: "${REST_API_APP_MODE}"
+      SHUTDOWN_GRACE_PERIOD_S: "${REST_API_SHUTDOWN_GRACE_PERIOD_S}"
+      # Internal only: never routed by Traefik nor published.
+      METRICS_PORT: "${REST_API_METRICS_PORT}"
+    # SIGTERM → SIGKILL window; must exceed SHUTDOWN_GRACE_PERIOD_S so the API
+    # finishes draining (SSE streams, API key usage flush) before it is killed.
+    stop_grace_period: 15s
     labels:
       traefik.enable: "true"
       traefik.http.routers.api.entrypoints: api
@@ -189,7 +201,10 @@ services:
       - stack_network
       - database_network
     healthcheck:
-      test: ["CMD-SHELL", "test ! -f /tmp/drain && wget -q -O /dev/null http://127.0.0.1:${REST_API_INTERNAL_PORT}/ || exit 1"]
+      # Liveness only: a shared dependency (Postgres/Redis) failing must not mark
+      # every replica unhealthy at once — Traefik would drop them all while they
+      # can still serve from cache. /health/ready is for deploy gates/monitoring.
+      test: ["CMD-SHELL", "test ! -f /tmp/drain && wget -q -O /dev/null http://127.0.0.1:${REST_API_INTERNAL_PORT}/health/live || exit 1"]
       interval: 5s
       timeout: 3s
       retries: 3
