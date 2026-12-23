@@ -4,6 +4,8 @@
 #   ''  (default)          rest-api + web + traefik
 #   all                     rest-api + web + traefik
 #   back | backend | api    rest-api + traefik
+#   worker                  rest-api-worker (API background jobs); opt-in, combine
+#                           with the others and set REST_API_APP_ROLE=api
 #   front | frontend | web  web + traefik
 #   admin                   frontend (management app) + traefik; opt-in, combine
 #                           with the others (`--profile all --profile admin`)
@@ -108,7 +110,7 @@ services:
       redis:
         condition: service_healthy
         required: false
-    secrets:
+    secrets: &rest-api-secrets
       - postgres_app_password
       - postgres_migration_password
       - redis_password
@@ -119,7 +121,7 @@ services:
     # DB/cache passwords use the native `*_FILE` support of the binary. The other
     # secrets have no `_FILE` variant yet, so they are exported here before exec.
     entrypoint: ["sh", "-c"]
-    command:
+    command: &rest-api-command
       - |
         # Template placeholders ("changeme…") count as empty: the feature behind
         # them stays disabled instead of running with a weak value.
@@ -133,7 +135,7 @@ services:
         export ADMIN_API_TOKEN="$$(read_secret rest_api_admin_api_token)"
         export BANXICO_TOKEN="$$(read_secret rest_api_banxico_token)"
         exec ./exchange-rate-api
-    environment:
+    environment: &rest-api-environment
       TZ: "${TIME_ZONE}"
       PORT: "${REST_API_INTERNAL_PORT}"
       ALLOWED_ORIGINS: "${REST_API_ALLOWED_ORIGINS}"
@@ -182,6 +184,9 @@ services:
       TRUSTED_PROXY_HOPS: "${REST_API_TRUSTED_PROXY_HOPS}"
       # --- Lifecycle and observability (API >= 0.0.022) ---
       APP_MODE: "${REST_API_APP_MODE}"
+      # all = HTTP + background jobs. api = HTTP only: the scheduler and the
+      # webhook dispatcher run in `rest-api-worker` (profile `worker`).
+      APP_ROLE: "${REST_API_APP_ROLE}"
       SHUTDOWN_GRACE_PERIOD_S: "${REST_API_SHUTDOWN_GRACE_PERIOD_S}"
       # Internal only: never routed by Traefik nor published.
       METRICS_PORT: "${REST_API_METRICS_PORT}"
@@ -206,6 +211,46 @@ services:
       # can still serve from cache. /health/ready is for deploy gates/monitoring.
       test: ["CMD-SHELL", "test ! -f /tmp/drain && wget -q -O /dev/null http://127.0.0.1:${REST_API_INTERNAL_PORT}/health/live || exit 1"]
       interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+
+  # Background jobs of the API (APP_ROLE=worker): scheduled provider fetches and
+  # the webhook dispatcher, one replica. Opt-in: profile `worker` together with
+  # REST_API_APP_ROLE=api, so the rest-api replicas only serve HTTP and scale
+  # without multiplying jobs. Needs the database. Not routed by Traefik: its
+  # HTTP listener serves /health/* only. deploy.sh recreates it after rest-api.
+  rest-api-worker:
+    image: ${REST_API_IMAGE:-fenixcoreenterprises/exchange-rates-api}:${REST_API_IMAGE_TAG:?REST_API_IMAGE_TAG required}
+    restart: on-failure
+    deploy:
+      resources:
+        limits: { cpus: '0.5', memory: 192M }
+        reservations: { memory: 48M }
+    memswap_limit: 192M
+    profiles:
+      - worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+      redis:
+        condition: service_healthy
+        required: false
+    secrets: *rest-api-secrets
+    entrypoint: ["sh", "-c"]
+    command: *rest-api-command
+    environment:
+      <<: *rest-api-environment
+      APP_ROLE: worker
+    # Lets an in-flight fetch or webhook delivery finish (SHUTDOWN_GRACE_PERIOD_S).
+    stop_grace_period: 15s
+    networks:
+      - stack_network
+      - database_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${REST_API_INTERNAL_PORT}/health/live || exit 1"]
+      interval: 10s
       timeout: 3s
       retries: 3
       start_period: 20s

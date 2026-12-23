@@ -5,7 +5,7 @@ Repo de despliegue (Docker Compose) de `exchange-rates-api` (back) + `exchange-r
 ## Convenciones
 
 - Patrón heredado de `centro-optico-vicente/deployment`: `env_template.env` (versionado) + `overwrite.env` (local) → `./generate-env.sh` → `.env`; secretos como Docker file-secrets en `deployment/secrets/` (nunca en `.env`).
-- **Perfiles mínimos:** `''` = back + front; `back`/`backend`/`api`, `front`/`frontend`/`web`, `admin` (app de gestión, servicio `frontend`), `db` (+ `postgres`, `cache`, `db-tools`). Al agregar un servicio, actualizar la verificación de perfiles del workflow y el README.
+- **Perfiles mínimos:** `''` = back + front; `back`/`backend`/`api`, `front`/`frontend`/`web`, `admin` (app de gestión, servicio `frontend`), `worker` (trabajos de fondo de la API, servicio `rest-api-worker`, con `REST_API_APP_ROLE=api`), `db` (+ `postgres`, `cache`, `db-tools`). Al agregar un servicio, actualizar la verificación de perfiles del workflow y el README.
 - **Redes externas opcionales** con `EXTERNAL_*_NETWORK_ENABLED` + nombre; nunca asumir que `database-stack` / `secure-reverse-proxy` existen.
 - Todo servicio lleva `deploy.resources.limits` (cpu + memoria) y `memswap_limit` igual a la memoria (`scripts/check-resource-budget.sh` lo exige).
 - Imágenes configurables (`REST_API_IMAGE`, `WEB_IMAGE`; default Docker Hub `fenixcoreenterprises/*`), tags fijos, nunca `latest`.

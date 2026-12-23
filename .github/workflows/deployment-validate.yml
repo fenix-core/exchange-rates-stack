@@ -66,6 +66,8 @@ jobs:
           for profile in front frontend web; do check "traefik,web" --profile "$profile"; done
           check "frontend,traefik" --profile admin
           check "frontend,rest-api,traefik,web" --profile all --profile admin
+          check "rest-api-worker" --profile worker
+          check "rest-api,rest-api-worker,traefik,web" --profile all --profile worker
           check "postgres,redis" --profile db
           check "postgres" --profile postgres
           check "redis" --profile cache
@@ -89,10 +91,10 @@ jobs:
           ./generate-env.sh
 
       - name: Resource limits on every service (full profile set)
-        run: ./scripts/check-resource-budget.sh -- --profile all --profile admin --profile db --profile db-tools
+        run: ./scripts/check-resource-budget.sh -- --profile all --profile admin --profile worker --profile db --profile db-tools
 
       - name: Memory budget of the services deployed on the VPS (≤ 75 % of 12 GiB)
-        run: ./scripts/check-resource-budget.sh --host-mib 12288 --percent 75 -- --profile all --profile admin
+        run: ./scripts/check-resource-budget.sh --host-mib 12288 --percent 75 -- --profile all --profile admin --profile worker
 
       - name: Smoke test (standalone, embedded db)
         run: |
@@ -105,6 +107,20 @@ jobs:
           [ "$roles" = "4" ] || { echo "::error::expected 4 project roles, got $roles"; exit 1; }
           docker compose --profile back --profile db logs rest-api | grep -q 'Database migrations applied' \
             || { echo "::error::migrations did not run"; docker compose --profile back --profile db logs rest-api; exit 1; }
+
+      - name: Smoke test (API and worker split)
+        run: |
+          printf 'REST_API_APP_ROLE=api\n' >> overwrite.env
+          ./generate-env.sh
+          docker compose --profile back --profile db --profile worker up -d --wait --wait-timeout 180
+          curl -fsS "http://localhost:$(grep '^REST_API_EXTERNAL_PORT=' .env | cut -d= -f2)/v1" > /dev/null
+          logs() { docker compose --profile back --profile db --profile worker logs "$1"; }
+          logs rest-api-worker | grep -q 'role="worker"' || { echo "::error::worker did not start as APP_ROLE=worker"; logs rest-api-worker; exit 1; }
+          logs rest-api | grep -q 'role="api"' || { echo "::error::rest-api did not restart as APP_ROLE=api"; logs rest-api; exit 1; }
+          docker compose --profile back --profile db --profile worker rm -sf rest-api-worker
+          sed -i '/^REST_API_APP_ROLE=/d' overwrite.env
+          ./generate-env.sh
+          docker compose --profile back --profile db up -d --wait --wait-timeout 180
 
       - name: Zero-downtime rollout (deploy.sh + docker-rollout, 2 replicas)
         run: |
