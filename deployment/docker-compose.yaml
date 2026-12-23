@@ -5,13 +5,15 @@
 #   all                     rest-api + web + traefik
 #   back | backend | api    rest-api + traefik
 #   front | frontend | web  web + traefik
+#   admin                   frontend (management app) + traefik; opt-in, combine
+#                           with the others (`--profile all --profile admin`)
 #   db                      postgres + redis (embedded)
 #   postgres | cache        each embedded data service alone
 #   db-tools                pgadmin + redis-commander (combine with `db`)
 #
 # Two-tier proxy (ADR 0010): nginx-proxy-manager at the edge (TLS) forwards to
-# this stack's Traefik, which discovers the rest-api / web replicas through
-# Docker labels. Those two services therefore have no `container_name` nor
+# this stack's Traefik, which discovers the rest-api / web / frontend replicas
+# through Docker labels. Those services therefore have no `container_name` nor
 # `ports`, so `docker rollout` (deploy.sh) can run old and new side by side.
 #
 # External networks are optional: with EXTERNAL_*_NETWORK_ENABLED=false (default)
@@ -22,7 +24,7 @@ name: ${COMPOSE_PROJECT_NAME}
 
 services:
   # Internal load balancer. Watches only this compose project's containers and
-  # routes by entrypoint: :8181 → rest-api, :3000 → web. Host ports are bound to
+  # routes by entrypoint: :8181 → rest-api, :3000 → web, :3001 → frontend. Host ports are bound to
   # TRAEFIK_BIND_ADDRESS (loopback by default); NPM reaches it by container name
   # over the proxy network.
   traefik:
@@ -44,6 +46,7 @@ services:
       - front
       - frontend
       - web
+      - admin
     command:
       - --global.checkNewVersion=false
       - --global.sendAnonymousUsage=false
@@ -60,11 +63,14 @@ services:
       - --entryPoints.api.forwardedHeaders.insecure=true
       - --entryPoints.web.address=:3000
       - --entryPoints.web.forwardedHeaders.insecure=true
+      - --entryPoints.frontend.address=:3001
+      - --entryPoints.frontend.forwardedHeaders.insecure=true
     environment:
       TZ: "${TIME_ZONE}"
     ports:
       - "${TRAEFIK_BIND_ADDRESS}:${REST_API_EXTERNAL_PORT}:8181"
       - "${TRAEFIK_BIND_ADDRESS}:${WEB_EXTERNAL_PORT}:3000"
+      - "${TRAEFIK_BIND_ADDRESS}:${FRONTEND_EXTERNAL_PORT}:3001"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
@@ -249,6 +255,52 @@ services:
       - stack_network
     healthcheck:
       test: ["CMD-SHELL", "test ! -f /tmp/drain && wget -q -O /dev/null http://127.0.0.1:3000/robots.txt || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  # Management app (sign-in + administration). Opt-in through its own profile.
+  frontend:
+    image: ${FRONTEND_IMAGE:-fenixcoreenterprises/exchange-rates-frontend}:${FRONTEND_IMAGE_TAG:?FRONTEND_IMAGE_TAG required}
+    restart: on-failure
+    # Nuxt server (Node). No swap: memswap_limit == memory.
+    deploy:
+      # Not configurable: token renewals are deduplicated in memory, so two
+      # steady replicas could end a user's session (ADR 0002 of its repo).
+      replicas: 1
+      resources:
+        limits: { cpus: '0.5', memory: 256M }
+        reservations: { memory: 64M }
+    memswap_limit: 256M
+    profiles:
+      - admin
+    secrets:
+      - frontend_session_password
+    # Nuxt reads NUXT_* env vars only; the secret is exported from the mounted file.
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        # A template placeholder ("changeme…") counts as empty: sign-in stays
+        # disabled instead of sealing sessions with a weak value.
+        value="$$(cat /run/secrets/frontend_session_password 2>/dev/null || true)"
+        case "$$value" in changeme*) value="" ;; esac
+        export NUXT_SESSION_PASSWORD="$$value"
+        exec node .output/server/index.mjs
+    environment:
+      TZ: "${TIME_ZONE}"
+      PORT: "3000"
+      NUXT_API_BASE_URL: "${FRONTEND_API_BASE_URL}"
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.frontend.entrypoints: frontend
+      traefik.http.routers.frontend.rule: PathPrefix(`/`)
+      traefik.http.services.frontend.loadbalancer.server.port: "3000"
+      docker-rollout.pre-stop-hook: "touch /tmp/drain && sleep 20"
+    networks:
+      - stack_network
+    healthcheck:
+      test: ["CMD-SHELL", "test ! -f /tmp/drain && wget -q -O /dev/null http://127.0.0.1:3000/health || exit 1"]
       interval: 5s
       timeout: 3s
       retries: 3
@@ -445,3 +497,5 @@ secrets:
     file: ./secrets/web_session_password.txt
   web_captcha_secret_key:
     file: ./secrets/web_captcha_secret_key.txt
+  frontend_session_password:
+    file: ./secrets/frontend_session_password.txt

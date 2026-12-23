@@ -46,6 +46,7 @@ GENERATABLE = [
     ("rest_api_admin_api_token",      "alphanumeric", 48, "API break-glass admin bearer token (>=32 chars)"),
     ("web_internal_token",            "alphanumeric", 48, "Web SSR → BFF internal token (captcha bypass)"),
     ("web_session_password",          "alphanumeric", 48, "Web sealed human-session cookie (>=32 chars)"),
+    ("frontend_session_password",     "alphanumeric", 48, "Management app sealed session cookie (>=32 chars)"),
 ]
 
 
