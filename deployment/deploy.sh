@@ -54,7 +54,8 @@ if [[ -n "$tag" ]]; then
   [[ "$tag" != "latest" ]] || die "never deploy 'latest': pin a release tag"
 fi
 
-docker rollout --help > /dev/null 2>&1 || die "docker-rollout plugin not installed:
+# Not `--help`: docker answers it with its own help (exit 0) for unknown commands.
+docker rollout --version > /dev/null 2>&1 || die "docker-rollout plugin not installed:
   mkdir -p ~/.docker/cli-plugins
   curl -fsSL https://raw.githubusercontent.com/wowu/docker-rollout/${DOCKER_ROLLOUT_VERSION}/docker-rollout \\
     -o ~/.docker/cli-plugins/docker-rollout
