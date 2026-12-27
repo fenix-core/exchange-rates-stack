@@ -183,26 +183,23 @@ Ver [ADR 0005](https://github.com/fenix-core/exchange-rates-api/blob/main/.ai/de
 
 ---
 
-## Fase 3 — Mobile app con publicidad (Mes 4-6, repo separado, paralelo con Fase 2 final)
+## Fase 3 — Mobile app con publicidad (después de la Fase 2, repo separado)
 
-**Objetivo:** segundo canal de consumo + segunda línea de revenue por ads. Repo separado `exchange-rates-mobile`.
+**Objetivo:** segundo canal de consumo y segunda línea de ingresos. Repo [`exchange-rates-app`](https://github.com/fenix-core/exchange-rates-app).
 
-**Entregables (repo `exchange-rates-mobile`):**
-- Stack: **Flutter** (cross-platform, time-to-market óptimo).
-- Pantalla principal: cotizaciones del día (BCV USD, EUR, paralelo, etc.).
-- Widget home screen Android/iOS con tasa actual.
-- Calculadora de conversión.
-- Histórico (últimos 30/90/365 días) con gráfico.
-- Integración **AdMob**: banner persistente + intersticial cada N sesiones.
-- Sin auth en esta fase (consume API pública).
-- Distribución: Play Store + App Store + AAB/APK directo (LATAM).
+**Orden:** la web va primero. Es más fácil de publicar y corregir, y lo validado ahí se traslada a la app, que mientras tanto queda en definición.
+
+**Entregables:** los define el [plan de entregas de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/specs/12-delivery-plan.md).
+- MVP en Flutter: tasas, diferencias y calculadora mixta, como APK directo.
+- Play Store después del MVP; App Store con historial y gráficas.
+- **AdMob: un solo banner**, sin intersticiales, y opción de quitarlo por USD 0,99. Premium por USD 0,49 al mes, 2,99 al año o 5,99 de por vida ([ADR 0004 de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/decisions/0004-minimal-ads-and-pricing.md), propuesto).
+- Sin cuentas de usuario: consume la API pública.
 
 **Requisitos cubiertos:** 10 (completo: web + mobile con ads).
 
 **Verificación:**
-- App publicada en TestFlight + Play Internal.
-- AdMob aprobado y mostrando ads.
-- Primer revenue mobile (eCPM medido).
+- App publicada en Play Store y App Store.
+- Primer ingreso de la app medido.
 
 ---
 

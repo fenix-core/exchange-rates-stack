@@ -27,7 +27,7 @@ Plan y reglas comunes de todos los repos. Lo que describe el código de un solo 
 | `exchange-rates-api` | API REST en Rust | 1, 4 a 8 | [`.ai/`](https://github.com/fenix-core/exchange-rates-api/tree/main/.ai) |
 | `exchange-rates-web` | Portal público | 2 | [`.ai/`](https://github.com/fenix-core/exchange-rates-web/tree/main/.ai) |
 | `exchange-rates-frontend` | App de gestión | Interfaz de `/admin/*` (Fase 4) | [`.ai/`](https://github.com/fenix-core/exchange-rates-frontend/tree/main/.ai) |
-| `exchange-rates-app` | App móvil | 3 y 8.1 | En definición en su repo |
+| `exchange-rates-app` | App móvil | 3 y 8.1 | [`.ai/`](https://github.com/fenix-core/exchange-rates-app/tree/main/.ai), en definición |
 | `exchange-rates-stack` | Despliegue y hub | Transversal | Este directorio |
 
 ## Al cerrar una tarea

@@ -6,14 +6,14 @@
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 31 | 10 | 21 | 32% | 🟡 En progreso |
+| 40 | 11 | 29 | 28% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 > Cuenta: Fases 2 y 3 y sub-tarea 8.1.
 
 ## Alcance
 
-Front-ends que consumen la API pública: web (Nuxt 4 SSR — repo separado [`exchange-rates-web`](https://github.com/fenix-core/exchange-rates-web)), mobile app (Flutter — repo separado `exchange-rates-mobile`), widgets embebibles en sitios de terceros vía `<iframe>` / `<script>`, monetización por ads en ambos (AdSense web, AdMob mobile), opción ad-free vía IAP.
+Front-ends que consumen la API pública: web (Nuxt 4 SSR — repo separado [`exchange-rates-web`](https://github.com/fenix-core/exchange-rates-web)), mobile app (Flutter — repo separado [`exchange-rates-app`](https://github.com/fenix-core/exchange-rates-app), en pausa hasta validar la web), widgets embebibles en sitios de terceros vía `<iframe>` / `<script>`, monetización por ads en ambos (AdSense web, AdMob mobile), opción ad-free vía IAP.
 
 Es la cara visible del producto para usuarios no-API (consumidores finales que quieren ver "cuánto es el dólar hoy" sin escribir código).
 
