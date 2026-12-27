@@ -7,8 +7,8 @@ Repo de despliegue (Docker Compose) del ecosistema de tasas de cambio:
 | `rest-api` (back) | `fenixcoreenterprises/exchange-rates-api` (configurable: `REST_API_IMAGE`) | [`exchange-rates-api`](https://github.com/fenix-core/exchange-rates-api) |
 | `web` (portal público) | `fenixcoreenterprises/exchange-rates-web` (configurable: `WEB_IMAGE`) | [`exchange-rates-web`](https://github.com/fenix-core/exchange-rates-web) |
 | `frontend` (app de gestión, opcional) | `fenixcoreenterprises/exchange-rates-frontend` (configurable: `FRONTEND_IMAGE`) | [`exchange-rates-frontend`](https://github.com/fenix-core/exchange-rates-frontend) |
-| `traefik` (proxy interno) | `traefik:v3.7.15` | — |
-| `postgres`, `redis` (db, opcionales) | `postgres:16.4-alpine3.20`, `redis:7.4.5-alpine3.21` | — |
+| `traefik` (proxy interno) | `traefik:v3.8.3` | — |
+| `postgres`, `redis` (db, opcionales) | `postgres:19.0-alpine3.25`, `redis:8.12.2-alpine3.23` | — |
 | `pgadmin`, `redis-commander` (opcionales) | `dpage/pgadmin4`, `redis-commander` | — |
 
 Se integra opcionalmente con [`database-stack`](https://github.com/fenix-core/database-stack) (Postgres/Redis compartidos) y [`secure-reverse-proxy`](https://github.com/fenix-core/secure-reverse-proxy) (nginx-proxy-manager con TLS), uniéndose a sus redes. Sin ellos corre standalone.
@@ -150,6 +150,31 @@ sudo backup-stack schedule                                 # timers systemd
 - Roles `stack_backup` / `stack_restore`: una vez por servidor Postgres con `sql/roles-postgres.sql` de `backup-stack` (el comando exacto está en su cabecera, cambiando el contenedor si es el embebido).
 - Frecuencia 3×/día (RPO ≤ 8 h), `KEEP_LAST=90` ≈ 30 días + copia mensual; el restore-test valida conteos de tablas de `app` y que `app.rates` no esté vacía.
 - Antes de un deploy con migraciones: `./deploy.sh --backup exchange-rates …`.
+
+### Subir de versión mayor el Postgres embebido (16 → 19)
+
+Solo aplica al perfil `db` / `postgres`; con `database-stack` la versión la maneja ese repo. Postgres no abre los datos de otra versión mayor y desde la 18 la imagen los guarda en `/var/lib/postgresql/<versión>/docker`: con el volumen viejo el contenedor **aborta sin tocarlo**. Hay que pasar los datos con un dump, **antes** de actualizar el repo (corta el servicio mientras dura):
+
+```bash
+# 1. Con la versión vieja todavía corriendo: frenar a quien escribe y hacer el dump
+docker compose --profile all --profile worker stop rest-api rest-api-worker
+docker compose exec -T postgres pg_dump -U postgres -Fc exchange_rates > exchange-rates.dump
+docker compose --profile db down
+
+# 2. Copiar el volumen viejo (rollback) y borrarlo
+docker volume create exchange-rates_postgres_data_pg16
+docker run --rm -v exchange-rates_postgres_data:/from:ro -v exchange-rates_postgres_data_pg16:/to alpine:3.25 cp -a /from/. /to/
+docker volume rm exchange-rates_postgres_data
+
+# 3. Actualizar el repo, levantar Postgres vacío (crea los roles) y restaurar ANTES de la API
+git pull && ./generate-env.sh
+docker compose --profile db up -d --wait
+docker compose exec -T postgres pg_restore -U postgres -d exchange_rates --exit-on-error < exchange-rates.dump
+
+# 4. Levantar el resto con los perfiles habituales
+```
+
+Redis 7.4 → 8 lee el volumen existente sin pasos extra, pero no se puede volver a 7.4 con esos datos (es cache: se puede vaciar).
 
 ---
 
