@@ -3,6 +3,8 @@
 - **Status:** Aceptado
 - **Fecha:** 2026-05-21
 
+> **Enmendado por el [ADR 0018](0018-single-pr-proposal.md):** un solo título y una sola rama, y el cuerpo no repite el título.
+
 ## Contexto
 
 Se necesita una convención uniforme para nombrar ramas y redactar Pull Requests que sea legible en el historial de GitHub y **reproducible por IA en cada sesión**. Adoptada del estándar usado en otros proyectos del workspace (`optisalud-plus-backend` ADR 0004), adaptada al stack Rust de este repo.
