@@ -104,7 +104,7 @@ chmod +x ~/.docker/cli-plugins/docker-rollout
 cd deployment
 ./deploy.sh rest-api 0.0.024-alpine      # fija el tag en overwrite.env, pull, rollout, verifica vía Traefik
                                          # (+ recrea rest-api-worker si REST_API_APP_ROLE=api)
-./deploy.sh web 0.0.002-alpine
+./deploy.sh web 0.0.004-alpine
 ./deploy.sh frontend 0.0.002-alpine      # app de gestión (profile admin)
 ./deploy.sh all                          # re-despliega los tags ya fijados (API y luego web)
 ./deploy.sh --backup exchange-rates rest-api 0.0.024-alpine   # backup-stack run antes del rollout
@@ -210,7 +210,7 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `REST_API_DB_USER` | `exchange_rates_app` | Vacío = API sin persistencia |
 | `REST_API_CACHE_IS_EXTERNAL` | `N` | `Y` para usar Redis (`REST_API_CACHE_HOST`) |
 | `WEB_IMAGE` | `fenixcoreenterprises/exchange-rates-web` | Imagen de la web; con host si es otro registry |
-| `WEB_IMAGE_TAG` | `0.0.001-alpine` | Tag de la web (`<release>-alpine` de `exchange-rates-web`) |
+| `WEB_IMAGE_TAG` | `0.0.004-alpine` | Tag de la web (`<release>-alpine` de `exchange-rates-web`) |
 | `WEB_REPLICAS` | `1` | Réplicas de la web |
 | `WEB_EXTERNAL_PORT` | `8180` | Puerto host de la web (vía Traefik) |
 | `WEB_API_BASE_URL` | `http://traefik:8181` | API que consume el BFF de Nuxt (red interna, vía Traefik) |
