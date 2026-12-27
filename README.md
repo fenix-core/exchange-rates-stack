@@ -4,7 +4,7 @@ Repo de despliegue (Docker Compose) del ecosistema de tasas de cambio:
 
 | Servicio | Imagen | Repo |
 |---|---|---|
-| `rest-api` (back) | `fenixcoreenterprises/exchange-rates-api` (configurable: `REST_API_IMAGE`) | [`exchange-rate-api`](https://github.com/fenix-core/exchange-rate-api) |
+| `rest-api` (back) | `fenixcoreenterprises/exchange-rates-api` (configurable: `REST_API_IMAGE`) | [`exchange-rates-api`](https://github.com/fenix-core/exchange-rates-api) |
 | `web` (portal público) | `fenixcoreenterprises/exchange-rates-web` (configurable: `WEB_IMAGE`) | [`exchange-rates-web`](https://github.com/fenix-core/exchange-rates-web) |
 | `frontend` (app de gestión, opcional) | `fenixcoreenterprises/exchange-rates-frontend` (configurable: `FRONTEND_IMAGE`) | [`exchange-rates-frontend`](https://github.com/fenix-core/exchange-rates-frontend) |
 | `traefik` (proxy interno) | `traefik:v3.7.15` | — |
@@ -187,7 +187,7 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `COMPOSE_PROJECT_NAME` | `exchange-rates` | Prefijo de contenedores, redes y volúmenes |
 | `TIME_ZONE` | `America/Caracas` | TZ de todos los contenedores |
 | `REST_API_IMAGE` | `fenixcoreenterprises/exchange-rates-api` | Imagen de la API; con host si es otro registry (`ghcr.io/…`) |
-| `REST_API_IMAGE_TAG` | `0.0.021-alpine` | Tag de la API (obligatorio, nunca `latest`) |
+| `REST_API_IMAGE_TAG` | `0.0.023-alpine` | Tag de la API (obligatorio, nunca `latest`) |
 | `TRAEFIK_BIND_ADDRESS` | `127.0.0.1` | Dirección del host donde Traefik publica los puertos de la API, la web y el frontend |
 | `REST_API_REPLICAS` | `1` | Réplicas de la API (`docker rollout` duplica temporalmente) |
 | `REST_API_EXTERNAL_PORT` | `8181` | Puerto host de la API (vía Traefik) |
