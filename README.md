@@ -13,6 +13,8 @@ Repo de despliegue (Docker Compose) del ecosistema de tasas de cambio:
 
 Se integra opcionalmente con [`database-stack`](https://github.com/fenix-core/database-stack) (Postgres/Redis compartidos) y [`secure-reverse-proxy`](https://github.com/fenix-core/secure-reverse-proxy) (nginx-proxy-manager con TLS), uniéndose a sus redes. Sin ellos corre standalone.
 
+También es el **hub** del ecosistema: el roadmap, los checklists y las decisiones comunes están en [`.ai/`](.ai/README.md).
+
 ---
 
 ## Arranque rápido

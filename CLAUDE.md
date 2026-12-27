@@ -1,6 +1,6 @@
 # exchange-rates-stack
 
-Repo de despliegue (Docker Compose) de `exchange-rates-api` (back) + `exchange-rates-web` (portal público) + `exchange-rates-frontend` (app de gestión). Todo vive en [`deployment/`](deployment/); guía de uso en [`README.md`](README.md). Plan y ADRs del ecosistema: `../exchange-rates-api/.ai/` (infra: ADR 0008, proxy: ADR 0010, registry: ADR 0014).
+Repo de despliegue (Docker Compose) de `exchange-rates-api` (back) + `exchange-rates-web` (portal público) + `exchange-rates-frontend` (app de gestión), y **hub del ecosistema**. El despliegue vive en [`deployment/`](deployment/) (guía: [`README.md`](README.md)); el plan, los checklists y los ADR comunes, en [`.ai/`](.ai/README.md). Lo que describe el código de un solo repo va en el `.ai/` de ese repo (ADR 0016).
 
 ## Convenciones
 
