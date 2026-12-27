@@ -26,12 +26,12 @@ jobs:
         working-directory: deployment
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
-          python-version: '3.15'
+          python-version: '3.15.3'
 
       - name: ShellCheck deployment scripts
         run: shellcheck ./*.sh scripts/*.sh postgres/*.sh
