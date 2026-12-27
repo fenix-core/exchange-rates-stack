@@ -9,6 +9,7 @@
 #   ./deploy.sh web 0.0.002-alpine
 #   ./deploy.sh frontend 0.0.002-alpine     # management app (profile `admin`)
 #   ./deploy.sh rest-api                    # roll out what .env already pins
+#                                           # (+ rest-api-worker when REST_API_APP_ROLE=api)
 #   ./deploy.sh all                         # rest-api, then web
 #   ./deploy.sh --backup exchange-rates rest-api 0.0.023-alpine
 #                                           # `backup-stack run <target>` first
@@ -26,7 +27,7 @@ ROLLOUT_TIMEOUT_S="${ROLLOUT_TIMEOUT_S:-180}"
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '7,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '7,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 backup_target=""
 while (( $# > 0 )); do
@@ -111,6 +112,19 @@ check_through_traefik() {
   die "${url} does not answer through traefik (attempts: ${attempt}) — check: docker compose logs --tail 100 traefik"
 }
 
+# REST_API_APP_ROLE=api: the scheduler and the webhook dispatcher live in
+# rest-api-worker (one replica, no traffic, nothing to drain through Traefik),
+# so it is recreated on the new tag once the HTTP replicas are rolled out.
+deploy_worker() {
+  if [[ "$(env_value REST_API_APP_ROLE)" == "api" ]]; then
+    log "Recreating rest-api-worker (REST_API_APP_ROLE=api)"
+    docker compose --profile worker up -d --wait rest-api-worker
+    docker compose ps --format 'table {{.Name}}\t{{.Image}}\t{{.Status}}' rest-api-worker
+  elif [[ -n "$(docker compose --profile worker ps -q rest-api-worker)" ]]; then
+    log "warning: rest-api-worker runs but REST_API_APP_ROLE is not 'api': every replica also runs the jobs"
+  fi
+}
+
 for name in "${services[@]}"; do
   if [[ -z "$(docker compose ps -q "$name")" ]]; then
     log "${name} is not running: first start"
@@ -121,7 +135,7 @@ for name in "${services[@]}"; do
   fi
 
   case "$name" in
-    rest-api) check_through_traefik "http://${bind_address}:$(env_value REST_API_EXTERNAL_PORT)/" ;;
+    rest-api) check_through_traefik "http://${bind_address}:$(env_value REST_API_EXTERNAL_PORT)/"; deploy_worker ;;
     web) check_through_traefik "http://${bind_address}:$(env_value WEB_EXTERNAL_PORT)/robots.txt" ;;
     frontend) check_through_traefik "http://${bind_address}:$(env_value FRONTEND_EXTERNAL_PORT)/health" ;;
   esac

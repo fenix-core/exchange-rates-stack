@@ -42,6 +42,7 @@ docker compose --profile all --profile db up -d
 | `back` · `backend` · `api` | `rest-api`, `traefik` | Solo el backend |
 | `front` · `frontend` · `web` | `web`, `traefik` | Solo el portal público (apuntando a una API en otro lado con `WEB_API_BASE_URL`) |
 | `admin` | `frontend`, `traefik` | App de gestión; combinar con los demás (`--profile all --profile admin`) |
+| `worker` | `rest-api-worker` | Trabajos de fondo de la API (scheduler + webhooks) en un proceso aparte; combinar con los demás y fijar `REST_API_APP_ROLE=api` (ver abajo) |
 | `db` | `postgres`, `redis` | Base de datos y cache embebidas (local / standalone) |
 | `postgres` | `postgres` | Solo Postgres embebido |
 | `cache` | `redis` | Solo Redis embebido |
@@ -52,6 +53,18 @@ Pasar un `--profile` desactiva el default: para API + BD embebida usar `--profil
 `rest-api` espera a que `postgres` y `redis` estén sanos **solo si** están activos (`depends_on … required: false`); así no arranca sin persistencia por una carrera de inicio.
 
 `traefik` acompaña siempre a `rest-api` / `web` / `frontend`: es el único que publica puertos (ver abajo).
+
+### API y worker separados (`APP_ROLE`)
+
+Por defecto (`REST_API_APP_ROLE=all`) cada réplica de `rest-api` sirve HTTP **y** corre el scheduler y el dispatcher de webhooks; con 2+ réplicas esos trabajos se repiten (los locks evitan fetches o envíos duplicados, pero es trabajo de más). Para escalar solo el HTTP:
+
+```bash
+# overwrite.env
+REST_API_APP_ROLE=api        # rest-api: solo HTTP, SSE y uso de API keys
+REST_API_REPLICAS=2
+```
+
+y desplegar con `./deploy.sh rest-api <tag>`: con `api` levanta/recrea además `rest-api-worker` (`APP_ROLE=worker`, una réplica, sin Traefik; su HTTP expone solo `/health/*`). Requiere base de datos: sin ella el worker no arranca. A mano: `docker compose --profile all --profile worker up -d`. Con `api` y sin worker no se programan fetches ni se envían webhooks.
 
 El profile `frontend` es un alias histórico de `web`; la app de gestión (servicio `frontend`) se activa con `admin` y no entra en el default ni en `all`.
 
@@ -90,6 +103,7 @@ chmod +x ~/.docker/cli-plugins/docker-rollout
 ```bash
 cd deployment
 ./deploy.sh rest-api 0.0.020-alpine      # fija el tag en overwrite.env, pull, rollout, verifica vía Traefik
+                                         # (+ recrea rest-api-worker si REST_API_APP_ROLE=api)
 ./deploy.sh web 0.0.002-alpine
 ./deploy.sh frontend 0.0.002-alpine      # app de gestión (profile admin)
 ./deploy.sh all                          # re-despliega los tags ya fijados (API y luego web)
