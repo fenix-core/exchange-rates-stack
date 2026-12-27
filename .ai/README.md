@@ -15,6 +15,7 @@ Plan y reglas comunes de todos los repos. Lo que describe el código de un solo 
 | Decisiones comunes e índice de ADR | [`decisions/README.md`](decisions/README.md) |
 | Diseño de la infraestructura | [`specs/14-infrastructure.md`](specs/14-infrastructure.md) |
 | Desplegar, respaldar, configurar | [`../README.md`](../README.md) |
+| Hacer el primer despliegue en el VPS | [`playbooks/vps-first-deployment.md`](playbooks/vps-first-deployment.md) |
 | Responder a una falla en producción | [`playbooks/incident-response.md`](playbooks/incident-response.md) |
 
 `prompts/v1-master-brief.md` es el pedido original del producto; se conserva como referencia histórica.

@@ -6,6 +6,7 @@
 !/deployment/secrets/.gitkeep
 
 # Misc
+__pycache__/
 .DS_Store
 .idea
 .vscode
