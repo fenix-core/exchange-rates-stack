@@ -4,6 +4,8 @@ description: Desplegar o actualizar la API, el portal o la app de gestión en el
 ---
 # Release y despliegue
 
+Si el stack todavía no corre en el VPS, seguir antes [`vps-first-deployment.md`](../../../.ai/playbooks/vps-first-deployment.md).
+
 1. **Imagen:** publicar el Release en GitHub en el repo del servicio; su workflow construye y sube la imagen a Docker Hub. Confirmar que el tag existe antes de seguir.
 2. **Tag:** actualizar el valor por defecto en `deployment/env_template.env` y la tabla de variables del `README.md`, en un PR de este repo.
 3. **Servidor:** seguir la sección de despliegue del [`README.md`](../../../README.md): `./deploy.sh <servicio> <tag>`. Si la versión trae migraciones, con `--backup exchange-rates`.

@@ -20,9 +20,9 @@ La API tiene en `main`, sin release todavía, la métrica `quota_exceeded_total`
 
 Contabo Cloud VPS 20 + Cloudflare; `https://rates-api.jeaninformatico.com/` detrás de nginx-proxy-manager ([ADR 0010](../decisions/0010-proxy-two-tier.md)).
 
-La API desplegada es anterior a la persistencia y al widget. Verificado el 2026-12-27: `/v1/ve/bcv/usd/history` responde **502** y `/v1/public/widget/ve/bcv` responde **404**. Eso bloquea el gráfico histórico y el snippet del widget de la [Fase 2](../checklists/fase-2-web-frontend-ads.md).
+La API desplegada es la `0.0.013`, anterior a la persistencia y al widget. Verificado el 2026-12-27: `/v1/ve/bcv/usd/history` responde **502** y `/v1/public/widget/ve/bcv` responde **404**. Eso bloquea el gráfico histórico y el snippet del widget de la [Fase 2](../checklists/fase-2-web-frontend-ads.md).
 
-Pendiente en el VPS, según el último registro (2026-10-18):
+Pendiente en el VPS, según el último registro (2026-10-18). Los pasos están en el [playbook del primer despliegue](../playbooks/vps-first-deployment.md):
 
 1. Habilitar Postgres con el código actual.
 2. Instalar `docker-rollout` y apuntar nginx-proxy-manager a `exchange-rates_traefik:8181|3000`.

@@ -213,7 +213,7 @@ WEB_SITE_URL=https://tasas.example.com
 docker compose up -d                               # profile '' → rest-api + web
 ```
 
-En nginx-proxy-manager: proxy host de la API → `exchange-rates_traefik:8181`; de la web → `exchange-rates_traefik:3000`; de la app de gestión → `exchange-rates_traefik:3001`. Con NPM + Traefik delante, `REST_API_TRUSTED_PROXY_HOPS=2` (default). Para actualizar versiones usar `./deploy.sh` (ver arriba), no `docker compose up`.
+En nginx-proxy-manager: proxy host de la API → `exchange-rates_traefik:8181`; de la web → `exchange-rates_traefik:3000`; de la app de gestión → `exchange-rates_traefik:3001`. Con NPM + Traefik delante, `REST_API_TRUSTED_PROXY_HOPS=2` (default); si el dominio además pasa por Cloudflare, `3`. Primer despliegue paso a paso: [playbook](.ai/playbooks/vps-first-deployment.md). Para actualizar versiones usar `./deploy.sh` (ver arriba), no `docker compose up`.
 
 `create-external-db-roles.sh` es idempotente: re-ejecutarlo tras rotar secretos solo sincroniza las contraseñas.
 
@@ -232,7 +232,7 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `TRAEFIK_BIND_ADDRESS` | `127.0.0.1` | Dirección del host donde Traefik publica los puertos de la API, la web y el frontend |
 | `REST_API_REPLICAS` | `1` | Réplicas de la API (`docker rollout` duplica temporalmente) |
 | `REST_API_EXTERNAL_PORT` | `8181` | Puerto host de la API (vía Traefik) |
-| `REST_API_TRUSTED_PROXY_HOPS` | `2` | Proxies delante de la API: 2 = NPM + Traefik; 1 = solo Traefik |
+| `REST_API_TRUSTED_PROXY_HOPS` | `2` | Proxies delante de la API: 3 = Cloudflare + NPM + Traefik; 2 = NPM + Traefik; 1 = solo Traefik |
 | `REST_API_DB_HOST` | `postgres` | `postgres` (embebido) o `database-stack_postgres-db` |
 | `REST_API_DB_USER` | `exchange_rates_app` | Vacío = API sin persistencia |
 | `REST_API_CACHE_IS_EXTERNAL` | `N` | `Y` para usar Redis (`REST_API_CACHE_HOST`) |

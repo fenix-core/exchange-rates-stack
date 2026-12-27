@@ -29,6 +29,7 @@ Lo que describe el código de un solo repo va en el `.ai/` de ese repo, no aquí
 | Elegir o marcar trabajo | [`.ai/checklist.md`](.ai/checklist.md) (por fase) o [`.ai/checklist-vertical.md`](.ai/checklist-vertical.md) (por dominio) |
 | Qué está publicado y desplegado | [`.ai/context/current-state.md`](.ai/context/current-state.md) |
 | Tocar `deployment/` | [`.claude/rules/deployment.md`](.claude/rules/deployment.md) y la sección del [`README.md`](README.md) |
+| Primer despliegue en el VPS | [`.ai/playbooks/vps-first-deployment.md`](.ai/playbooks/vps-first-deployment.md) |
 | Desplegar o volver atrás | [`README.md`](README.md), sección de despliegue |
 | Falla en producción | [`.ai/playbooks/incident-response.md`](.ai/playbooks/incident-response.md) |
 | Cambio que toca varios repos | [`.claude/skills/feature-flow/SKILL.md`](.claude/skills/feature-flow/SKILL.md) |
