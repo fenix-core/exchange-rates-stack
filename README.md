@@ -4,7 +4,7 @@ Repo de despliegue (Docker Compose) del ecosistema de tasas de cambio:
 
 | Servicio | Imagen | Repo |
 |---|---|---|
-| `rest-api` (back) | `fenixcoreenterprises/exchange-rates-api` (configurable: `REST_API_IMAGE`) | [`exchange-rate-api`](https://github.com/fenix-core/exchange-rate-api) |
+| `rest-api` (back) | `fenixcoreenterprises/exchange-rates-api` (configurable: `REST_API_IMAGE`) | [`exchange-rates-api`](https://github.com/fenix-core/exchange-rates-api) |
 | `web` (portal público) | `fenixcoreenterprises/exchange-rates-web` (configurable: `WEB_IMAGE`) | [`exchange-rates-web`](https://github.com/fenix-core/exchange-rates-web) |
 | `frontend` (app de gestión, opcional) | `fenixcoreenterprises/exchange-rates-frontend` (configurable: `FRONTEND_IMAGE`) | [`exchange-rates-frontend`](https://github.com/fenix-core/exchange-rates-frontend) |
 | `traefik` (proxy interno) | `traefik:v3.7.15` | — |
@@ -102,12 +102,12 @@ chmod +x ~/.docker/cli-plugins/docker-rollout
 
 ```bash
 cd deployment
-./deploy.sh rest-api 0.0.020-alpine      # fija el tag en overwrite.env, pull, rollout, verifica vía Traefik
+./deploy.sh rest-api 0.0.024-alpine      # fija el tag en overwrite.env, pull, rollout, verifica vía Traefik
                                          # (+ recrea rest-api-worker si REST_API_APP_ROLE=api)
-./deploy.sh web 0.0.002-alpine
+./deploy.sh web 0.0.004-alpine
 ./deploy.sh frontend 0.0.002-alpine      # app de gestión (profile admin)
 ./deploy.sh all                          # re-despliega los tags ya fijados (API y luego web)
-./deploy.sh --backup exchange-rates rest-api 0.0.020-alpine   # backup-stack run antes del rollout
+./deploy.sh --backup exchange-rates rest-api 0.0.024-alpine   # backup-stack run antes del rollout
 ```
 
 Qué hace: valida el tag (nunca `latest`) → lo fija en `overwrite.env` y regenera `.env` → `docker compose pull` (un tag inexistente aborta antes de tocar nada) → backup opcional → asegura `traefik` → `docker rollout` (duplica réplicas, espera healthy, **drena** las viejas con el hook `docker-rollout.pre-stop-hook` y las elimina) → verifica la respuesta a través de Traefik. Si el servicio no corría, hace el primer `up`.
@@ -201,7 +201,7 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `COMPOSE_PROJECT_NAME` | `exchange-rates` | Prefijo de contenedores, redes y volúmenes |
 | `TIME_ZONE` | `America/Caracas` | TZ de todos los contenedores |
 | `REST_API_IMAGE` | `fenixcoreenterprises/exchange-rates-api` | Imagen de la API; con host si es otro registry (`ghcr.io/…`) |
-| `REST_API_IMAGE_TAG` | `0.0.021-alpine` | Tag de la API (obligatorio, nunca `latest`) |
+| `REST_API_IMAGE_TAG` | `0.0.024-alpine` | Tag de la API (obligatorio, nunca `latest`) |
 | `TRAEFIK_BIND_ADDRESS` | `127.0.0.1` | Dirección del host donde Traefik publica los puertos de la API, la web y el frontend |
 | `REST_API_REPLICAS` | `1` | Réplicas de la API (`docker rollout` duplica temporalmente) |
 | `REST_API_EXTERNAL_PORT` | `8181` | Puerto host de la API (vía Traefik) |
@@ -210,7 +210,7 @@ Todas viven en [`deployment/env_template.env`](deployment/env_template.env) (ver
 | `REST_API_DB_USER` | `exchange_rates_app` | Vacío = API sin persistencia |
 | `REST_API_CACHE_IS_EXTERNAL` | `N` | `Y` para usar Redis (`REST_API_CACHE_HOST`) |
 | `WEB_IMAGE` | `fenixcoreenterprises/exchange-rates-web` | Imagen de la web; con host si es otro registry |
-| `WEB_IMAGE_TAG` | `0.0.001-alpine` | Tag de la web (`<release>-alpine` de `exchange-rates-web`) |
+| `WEB_IMAGE_TAG` | `0.0.004-alpine` | Tag de la web (`<release>-alpine` de `exchange-rates-web`) |
 | `WEB_REPLICAS` | `1` | Réplicas de la web |
 | `WEB_EXTERNAL_PORT` | `8180` | Puerto host de la web (vía Traefik) |
 | `WEB_API_BASE_URL` | `http://traefik:8181` | API que consume el BFF de Nuxt (red interna, vía Traefik) |
