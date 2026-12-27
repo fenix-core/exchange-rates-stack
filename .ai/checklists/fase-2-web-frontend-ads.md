@@ -8,7 +8,7 @@
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 15 | 10 | 5 | 67% | 🟡 En progreso |
+| 22 | 10 | 12 | 45% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 - [x] [P0/C2] Crear repo `exchange-rates-web` + estructura inicial — 2026-10-10: `fenix-core/exchange-rates-web` (privado, BUSL-1.1, hook `pre-push`), PR web #1.
@@ -26,3 +26,15 @@
 - [x] [P1/C2] Publicación de imagen Docker en cada Release — 2026-10-10: `publish.yaml` del repo web, registry configurable con las variables `DOCKER_HUB_*` como los demás repos (default Docker Hub), tags `<release>-alpine` + `alpine`; PRs web #2 y #3.
 - [ ] [P0/C2] Deploy en VPS (Docker) + DNS subdomain — imagen publicada en Docker Hub (Release `0.0.006`, 2026-12-27) y servicio `web` listo en [exchange-rates-stack](https://github.com/fenix-core/exchange-rates-stack). **Falta levantarlo en el VPS y crear el subdominio en DNS / NPM.**
 - [ ] [P2/C2] Analytics (Plausible self-hosted o Cloudflare Analytics built-in)
+
+### Mejoras del portal antes de la app
+
+Diseño de referencia: [mockup](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/design/mockup.html) y [specs de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/specs/00-overview.md).
+
+- [ ] [P0/C2] Corregir `RateCard`: hoy rotula "Vigente" una tasa con fecha futura
+- [ ] [P1/C3] Tasas: vigente y próxima, conversión con ambas, etiqueta de mayor valor, ícono por moneda y negativos en rojo
+- [ ] [P1/C3] Menú, barra inferior y página Diferencias
+- [ ] [P1/C3] Calculadora: moneda del total, copiar, tecla `=` y teclas que no producen expresiones inválidas
+- [ ] [P2/C3] Compartir y tasa personalizada
+- [ ] [P2/C3] Consultar un día, varios o un rango. **Bloqueado** igual que el gráfico histórico
+- [ ] [P2/C3] Peso colombiano e instalación de la web en el teléfono

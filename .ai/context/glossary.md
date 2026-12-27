@@ -38,6 +38,7 @@
 
 | Término | Significado |
 |---|---|
+| **MMV / TCMMV** | Tipo de cambio de la moneda de mayor valor: la tasa más alta entre las que publica el BCV. Se usa para expresar multas |
 | **Tasa de cambio** | Precio de una moneda expresado en otra |
 | **Base currency** | Moneda denominador en la cotización (ej. en USD/VES, USD es base) |
 | **Quote currency** | Moneda numerador (en USD/VES, VES es quote) |

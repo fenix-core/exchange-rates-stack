@@ -12,7 +12,7 @@
 | `exchange-rates-web` | `0.0.006` | No |
 | `exchange-rates-frontend` | `0.0.004` | Sin confirmar |
 | `exchange-rates-stack` | `0.0.1` (fija las tres versiones de arriba) | Sin confirmar en el VPS |
-| `exchange-rates-app` | — | Repo creado, en definición |
+| `exchange-rates-app` | — | En definición; en pausa hasta validar la web |
 
 La API tiene en `main`, sin release todavía, la métrica `quota_exceeded_total` (api#97).
 
@@ -34,4 +34,5 @@ nginx-proxy-manager es compartido por todo el VPS y no arranca si el destino de 
 
 ## Próximo paso
 
-Desplegar la versión actual de la API y la web, y después solicitar AdSense.
+1. Desplegar la versión actual de la API y la web, y después solicitar AdSense. Urge: el histórico del USDT no se puede importar hacia atrás, así que cada día sin base de datos se pierde.
+2. Mejorar el portal con lo definido para la app ([Fase 2](../checklists/fase-2-web-frontend-ads.md)). No espera al despliegue.

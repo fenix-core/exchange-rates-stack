@@ -3,24 +3,26 @@
 > Canonical de tareas de esta fase. Convenciones P/C y criterios viven en [`../checklist.md`](../checklist.md).
 > Vista por dominio: [`../checklist-vertical.md`](../checklist-vertical.md).
 
-> Stack: Flutter. Repo nuevo `exchange-rates-mobile`. Paralelizable con final de Fase 2.
+> Stack: Flutter. Repo [`exchange-rates-app`](https://github.com/fenix-core/exchange-rates-app). **En pausa:** la web (Fase 2) va primero y la app traslada lo validado ahí ([ADR 0006 de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/decisions/0006-web-first.md), propuesto). Alcance, orden y condiciones de cada entrega: [spec 12 de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/specs/12-delivery-plan.md); aquí solo se marca el avance.
 
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 13 | 0 | 13 | 0% | 🔲 Por iniciar |
+| 15 | 1 | 14 | 7% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
-- [ ] [P0/C2] Crear repo `exchange-rates-mobile` + Flutter init
-- [ ] [P0/C3] Pantalla principal: cotizaciones del día (consume API pública)
-- [ ] [P0/C3] Pantalla histórico (últimos 30/90/365 días + gráfico)
-- [ ] [P1/C2] Calculadora de conversión
-- [ ] [P1/C4] Widget home screen Android (KMM/native channel)
-- [ ] [P1/C4] Widget home screen iOS (WidgetKit/native channel)
-- [ ] [P0/C3] Integración AdMob (banner + intersticial)
-- [ ] [P1/C2] Light/dark mode + persistencia preferencias
-- [ ] [P0/C3] Build pipeline: Android APK + AAB + iOS IPA
-- [ ] [P0/C2] Publicar Play Store (internal testing track)
-- [ ] [P0/C2] Publicar App Store (TestFlight)
-- [ ] [P2/C2] Crash reporting (Sentry self-hosted o Firebase Crashlytics — verificar [ADR 0007](../decisions/0007-only-free-tools.md))
-- [ ] [P2/C3] AAB/APK directo en sitio web (LATAM sin acceso Play Store)
+- [x] [P0/C2] Crear repo `exchange-rates-app` — 2026-12-27 (app#1). El proyecto Flutter se crea en F1.
+- [ ] [P0/C3] F0 — Specs, ADR y mockup aprobados. Escritos el 2026-12-27; falta la aprobación de Edwin.
+- [ ] [P0/C4] F1 — Tasas: vigente y próxima, mayor valor (MMV), favoritas, conversión, copiar, sin conexión, tema claro y oscuro
+- [ ] [P0/C2] F2 — Diferencias entre tasas y barra inferior
+- [ ] [P0/C4] F3 — Calculadora mixta, compartir y tasa personalizada. Cierra el MVP
+- [ ] [P0/C3] Compilación en CI: APK, AAB e IPA
+- [ ] [P2/C2] APK directo del MVP a un grupo de confianza (sin tiendas)
+- [ ] [P0/C3] F4 — Publicar en Play Store: cuenta, declaraciones y prueba cerrada de 14 días
+- [ ] [P0/C4] F5.1 — Historial, consulta por fecha, promedio, peso colombiano y barra personalizable
+- [ ] [P0/C3] F5.1 — Publicar en App Store
+- [ ] [P2/C4] F5.2 — Lector de precios con la cámara
+- [ ] [P1/C3] F6 — Un banner de AdMob, sin intersticiales, y compra "Sin anuncios"
+- [ ] [P1/C5] F7 — Premium: alertas, historial completo, exportar y widget. Necesita un servidor de alertas en la API
+- [ ] [P2/C3] F8 — Datos de Pago Móvil, solo en el teléfono
+- [ ] [P2/C4] F9 — Precios por banco. La API debe obtenerlos antes
