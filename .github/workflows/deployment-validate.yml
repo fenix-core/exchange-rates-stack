@@ -127,6 +127,9 @@ jobs:
 
       - name: Zero-downtime rollout (deploy.sh + docker-rollout, 2 replicas)
         run: |
+          # Without the plugin deploy.sh must stop before changing anything.
+          if output="$(./deploy.sh rest-api 2>&1)"; then echo "::error::deploy.sh ran without docker-rollout"; exit 1; fi
+          echo "$output" | grep -q 'docker-rollout plugin not installed' || { echo "::error::unexpected failure: $output"; exit 1; }
           mkdir -p ~/.docker/cli-plugins
           curl -fsSL https://raw.githubusercontent.com/wowu/docker-rollout/v0.14/docker-rollout \
             -o ~/.docker/cli-plugins/docker-rollout
