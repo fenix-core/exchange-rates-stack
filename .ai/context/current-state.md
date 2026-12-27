@@ -28,6 +28,10 @@ Pendiente en el VPS, según el último registro (2026-10-18):
 2. Instalar `docker-rollout` y apuntar nginx-proxy-manager a `exchange-rates_traefik:8181|3000`.
 3. Instalar el target de `backup-stack` y su prueba de restauración.
 
+## Riesgo conocido en el borde
+
+nginx-proxy-manager es compartido por todo el VPS y no arranca si el destino de uno de sus proxy hosts no resuelve: caen todos los dominios, también los de este stack. OptiBienestar propone reemplazarlo por un Traefik en el borde (su ADR 0043, en estado Propuesto). Si se acepta, habrá que revisar aquí el [ADR 0010](../decisions/0010-proxy-two-tier.md).
+
 ## Próximo paso
 
 Desplegar la versión actual de la API y la web, y después solicitar AdSense.

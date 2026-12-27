@@ -15,6 +15,7 @@ Plan y reglas comunes de todos los repos. Lo que describe el código de un solo 
 | Decisiones comunes e índice de ADR | [`decisions/README.md`](decisions/README.md) |
 | Diseño de la infraestructura | [`specs/14-infrastructure.md`](specs/14-infrastructure.md) |
 | Desplegar, respaldar, configurar | [`../README.md`](../README.md) |
+| Responder a una falla en producción | [`playbooks/incident-response.md`](playbooks/incident-response.md) |
 
 `prompts/v1-master-brief.md` es el pedido original del producto; se conserva como referencia histórica.
 
@@ -31,5 +32,5 @@ Plan y reglas comunes de todos los repos. Lo que describe el código de un solo 
 ## Al cerrar una tarea
 
 1. Marcarla en su archivo de `checklists/` con fecha y número de PR (`repo#N`).
-2. Recalcular los totales: `python3 .ai/tools/totals.py`.
+2. Recalcular los totales: `python3 .ai/tools/totals.py`. Al terminar, `python3 .ai/tools/audit.py`.
 3. Actualizar el `current-state.md` del repo que cambió; el de aquí, solo si cambió un release o un despliegue.

@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./deployment/.env)",
+      "Read(./deployment/.env.*)",
+      "Read(./deployment/overwrite.env)",
+      "Read(./deployment/secrets/**)"
+    ]
+  }
+}
