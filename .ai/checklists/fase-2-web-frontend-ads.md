@@ -8,23 +8,23 @@
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 25 | 16 | 9 | 64% | 🟡 En progreso |
+| 26 | 18 | 8 | 69% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 - [x] [P0/C2] Crear repo `exchange-rates-web` + estructura inicial — 2026-10-10: `fenix-core/exchange-rates-web` (privado, BUSL-1.1, hook `pre-push`), PR web #1.
 - [x] [P0/C3] Decisión de stack (ADR en el repo nuevo) — 2026-10-10: **Nuxt 4 SSR + SPA**, descartados Next.js (segundo stack de frontend sin beneficio) y Leptos (ecosistema UI/ads/SEO inmaduro). ADR 0001 del repo web.
 - [x] [P0/C3] Landing page con SEO básico (OG tags, sitemap, schema.org) — 2026-10-10: `/ve` SSR con `useSeoMeta`, canonical, JSON-LD `ExchangeRateSpecification`, `/sitemap.xml` y `/robots.txt` dinámicos. `/` redirige a `/ve` mientras haya un solo país.
 - [x] [P0/C3] Dashboard de tasas (consume API pública) — 2026-10-10: tarjetas BCV / Binance P2P / Dólar Promedio + otras divisas BCV, refresco cada 5 min. El navegador consume vía BFF (`/api/rates/{country}/{provider}`, cache 60 s, solo pares del catálogo).
-- [ ] [P1/C3] Gráfico histórico (chart.js o plotly) — usa endpoint `/history` — **bloqueado:** `/v1/ve/bcv/usd/history` responde 502 en producción (reverificado 2026-12-27).
+- [ ] [P1/C3] Gráfico histórico (chart.js o plotly) — usa endpoint `/history`, que ya responde en producción (2026-12-28).
 - [x] [P1/C3] Calculadora de conversión interactiva — 2026-10-10: expresiones mixtas (`100$ + 1000Bs` → `101 $ = 101.000,00 Bs`), `× ÷ ( )`, formatos `1.000,50` / `1,000.50`, tasa del dólar seleccionable, `Decimal` sin floats, 26 tests.
 - [x] [P1/C3] Comparativa entre fuentes (BCV vs paralelo, BCV vs USDT) — 2026-10-10: tarjeta "Brecha cambiaria" (Binance P2P vs BCV, % y Bs por dólar).
 - [ ] [P1/C2] Integración AdSense (necesita aprobación previa, ~1-2 semanas wait) — código listo 2026-10-10 (slots con altura reservada, `/ads.txt`, `/privacidad`); falta solicitar aprobación con el sitio publicado y cargar IDs en `.env`.
 - [x] [P1/C3] Endpoint API: `GET /v1/public/widget/{country}/{provider}` (CDN-friendly, ETag) — 2026-10-09: `src/v1/widget.rs`, JSON compacto, `max-age=300` + `stale-while-revalidate=600` acotado a la próxima vigencia, `?currencies=`.
 - [x] [P2/C2] Widget embebible `<iframe>` para terceros — 2026-10-09: `?format=html` sirve la tarjeta (tema claro/oscuro, es/en) desde la API; el snippet de copia vive en el web.
-- [ ] [P2/C1] Snippet de copia del widget `<iframe>` en la web — **bloqueado:** el endpoint del widget responde 404 en producción (API desplegada anterior a #67; reverificado 2026-12-27).
+- [ ] [P2/C1] Snippet de copia del widget `<iframe>` en la web — el endpoint ya responde en producción (2026-12-28).
 - [x] [P1/C3] Captcha anti-bots para monetización — 2026-10-10: Turnstile (recomendado) o reCAPTCHA v3, cookie sellada de 6 h; el SSR usa token interno. Evita que el BFF sea un espejo gratis de la API paga y protege AdSense de tráfico inválido. Se activa solo por `.env`.
 - [x] [P1/C2] Publicación de imagen Docker en cada Release — 2026-10-10: `publish.yaml` del repo web, registry configurable con las variables `DOCKER_HUB_*` como los demás repos (default Docker Hub), tags `<release>-alpine` + `alpine`; PRs web #2 y #3.
-- [ ] [P0/C2] Deploy en VPS (Docker) + DNS subdomain — imagen publicada en Docker Hub (Release `0.0.007`, 2026-12-27) y servicio `web` listo en [exchange-rates-stack](https://github.com/fenix-core/exchange-rates-stack). **Falta levantarlo en el VPS y crear el subdominio en DNS / NPM.**
+- [x] [P0/C2] Deploy en VPS (Docker) + DNS subdomain — 2026-12-28: `tasas.jeaninformatico.com` (canónico) y `rates.jeaninformatico.com`, con la web `0.0.008`.
 - [ ] [P2/C2] Analytics (Plausible self-hosted o Cloudflare Analytics built-in)
 
 ### Mejoras del portal antes de la app
@@ -39,5 +39,6 @@ Diseño de referencia: [mockup](https://github.com/fenix-core/exchange-rates-app
 - [x] [P2/C2] Compartir tasas, diferencias y cálculos como texto — 2026-12-27: web#16. Falta probarlo desde un teléfono real con el sitio publicado.
 - [ ] [P2/C2] Tasa personalizada ("Mi tasa")
 - [ ] [P2/C2] Página `/ve/acerca-de-las-tasas` — antes de publicarla, leer en Gaceta Oficial la reforma del COT de 2026.
-- [ ] [P2/C3] Consultar un día, varios o un rango. **Bloqueado** igual que el gráfico histórico
-- [ ] [P2/C3] Peso colombiano e instalación de la web en el teléfono
+- [ ] [P2/C3] Consultar un día, varios o un rango
+- [x] [P2/C2] Peso colombiano en Tasas y Calculadora — 2026-12-28: web#17. Dólar BCV ÷ TRM, por 1.000 COP.
+- [ ] [P2/C2] Instalación de la web en el teléfono

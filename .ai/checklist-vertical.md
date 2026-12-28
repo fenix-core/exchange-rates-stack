@@ -36,10 +36,10 @@ todos ────────────────────────�
 | 4 | Billing + Suscripciones | [`vertical-4-billing-y-suscripciones`](checklists/vertical-4-billing-y-suscripciones.md) | 5, 6 | 18 | 0 | 18 | 0% | 🔲 Por iniciar |
 | 5 | Plugins + Distribuciones | [`vertical-5-plugins-y-distribuciones`](checklists/vertical-5-plugins-y-distribuciones.md) | 7, 8 | 14 | 0 | 14 | 0% | 🔲 Por iniciar |
 | 6 | Webhooks + Alertas | [`vertical-6-webhooks-y-alertas`](checklists/vertical-6-webhooks-y-alertas.md) | 1, 8 | 12 | 8 | 4 | 67% | 🟡 En progreso |
-| 7 | Clientes Web + Mobile | [`vertical-7-clientes-web-mobile`](checklists/vertical-7-clientes-web-mobile.md) | 2, 3, 8 | 43 | 17 | 26 | 40% | 🟡 En progreso |
+| 7 | Clientes Web + Mobile | [`vertical-7-clientes-web-mobile`](checklists/vertical-7-clientes-web-mobile.md) | 2, 3, 8 | 44 | 19 | 25 | 43% | 🟡 En progreso |
 | 8 | Observabilidad + Ops | [`vertical-8-observabilidad-y-ops`](checklists/vertical-8-observabilidad-y-ops.md) | 8 + transversal | 35 | 12 | 23 | 34% | 🟡 En progreso |
 
-> Cada tarea canónica cuenta en un solo vertical: la suma (244) coincide con [`checklist.md`](checklist.md). Qué cuenta cada uno está al inicio de su archivo.
+> Cada tarea canónica cuenta en un solo vertical: la suma (245) coincide con [`checklist.md`](checklist.md). Qué cuenta cada uno está al inicio de su archivo.
 
 ## Cómo usar esta vista
 

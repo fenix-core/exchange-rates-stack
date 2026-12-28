@@ -33,7 +33,7 @@ No deshace migraciones. Si la versión nueva aplicó una que la anterior no sopo
 
 - nginx-proxy-manager vive en `secure-reverse-proxy`; sus proxy hosts están en su propia base, no en git.
 - Si ningún dominio del VPS responde, revisar sus logs: no arranca cuando el destino de un proxy host no resuelve (`host not found in upstream`). Levantar ese contenedor o deshabilitar el host, avisando a su dueño.
-- Destinos de este stack: `exchange-rates_traefik:8181` (API), `:3000` (portal) y `:3001` (app de gestión).
+- Destinos de este stack: `exchange-rates-stack_traefik:8181` (API), `:3000` (portal) y `:3001` (app de gestión).
 
 ## 4. Restaurar datos
 
