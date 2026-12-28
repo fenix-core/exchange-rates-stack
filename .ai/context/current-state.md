@@ -8,9 +8,9 @@
 
 | Repo | Release | Desplegado |
 |---|---|---|
-| `exchange-rates-api` | `0.0.026` | Sí, 2026-12-28 |
+| `exchange-rates-api` | `0.0.027` | Sí, 2026-12-28 |
 | `exchange-rates-web` | `0.0.009` | Sí, 2026-12-28 |
-| `exchange-rates-frontend` | `0.0.005` | Sí, 2026-12-28 |
+| `exchange-rates-frontend` | `0.0.007` | Sí, 2026-12-28 |
 | `exchange-rates-stack` | `0.0.1` (`main` fija las tres versiones de arriba) | Sí, `main` |
 | `exchange-rates-app` | — | En definición; en pausa hasta validar la web |
 
@@ -32,7 +32,7 @@ Contabo Cloud VPS 20 + Cloudflare, detrás de nginx-proxy-manager ([ADR 0010](..
 Pendiente en el VPS:
 
 1. Restringir `rates-admin` con una Access List.
-2. Clave de lectura del repo (deploy key) para poder hacer `git pull` en el servidor: su copia sigue en el PR #15. La versión de la web está fijada en su `overwrite.env`.
+2. Clave de lectura del repo (deploy key) para poder hacer `git pull` en el servidor: su copia sigue en el PR #15. Las versiones de la API, la web y la app de gestión están fijadas en su `overwrite.env`.
 3. Retirar la API anterior, unos días después.
 
 ## Riesgo conocido en el borde

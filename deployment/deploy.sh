@@ -5,13 +5,13 @@
 # them once healthy, the old ones drain (pre-stop hook label) and are removed.
 #
 # Usage (from deployment/):
-#   ./deploy.sh rest-api 0.0.026-alpine     # pin the tag in overwrite.env, then roll out
+#   ./deploy.sh rest-api 0.0.027-alpine     # pin the tag in overwrite.env, then roll out
 #   ./deploy.sh web 0.0.009-alpine
-#   ./deploy.sh frontend 0.0.005-alpine     # management app (profile `admin`)
+#   ./deploy.sh frontend 0.0.007-alpine     # management app (profile `admin`)
 #   ./deploy.sh rest-api                    # roll out what .env already pins
 #                                           # (+ rest-api-worker when REST_API_APP_ROLE=api)
 #   ./deploy.sh all                         # rest-api, then web
-#   ./deploy.sh --backup exchange-rates rest-api 0.0.026-alpine
+#   ./deploy.sh --backup exchange-rates rest-api 0.0.027-alpine
 #                                           # `backup-stack run <target>` first
 #
 # Rollback: the same command with the previous tag.
