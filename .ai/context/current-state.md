@@ -8,13 +8,11 @@
 
 | Repo | Release | Desplegado |
 |---|---|---|
-| `exchange-rates-api` | `0.0.025` | Sí, pero una versión anterior (ver abajo) |
-| `exchange-rates-web` | `0.0.006` | No |
-| `exchange-rates-frontend` | `0.0.004` | Sin confirmar |
-| `exchange-rates-stack` | `0.0.1` (fija las tres versiones de arriba) | Sin confirmar en el VPS |
+| `exchange-rates-api` | `0.0.026` | Sí, pero una versión anterior (ver abajo) |
+| `exchange-rates-web` | `0.0.007` | No |
+| `exchange-rates-frontend` | `0.0.005` | Sin confirmar |
+| `exchange-rates-stack` | `0.0.1` (`main` ya fija las tres versiones de arriba) | Sin confirmar en el VPS |
 | `exchange-rates-app` | — | En definición; en pausa hasta validar la web |
-
-La API tiene en `main`, sin release todavía, la métrica `quota_exceeded_total` (api#97).
 
 ## Producción
 

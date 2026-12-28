@@ -8,7 +8,7 @@
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 22 | 10 | 12 | 45% | 🟡 En progreso |
+| 25 | 16 | 9 | 64% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 - [x] [P0/C2] Crear repo `exchange-rates-web` + estructura inicial — 2026-10-10: `fenix-core/exchange-rates-web` (privado, BUSL-1.1, hook `pre-push`), PR web #1.
@@ -24,17 +24,20 @@
 - [ ] [P2/C1] Snippet de copia del widget `<iframe>` en la web — **bloqueado:** el endpoint del widget responde 404 en producción (API desplegada anterior a #67; reverificado 2026-12-27).
 - [x] [P1/C3] Captcha anti-bots para monetización — 2026-10-10: Turnstile (recomendado) o reCAPTCHA v3, cookie sellada de 6 h; el SSR usa token interno. Evita que el BFF sea un espejo gratis de la API paga y protege AdSense de tráfico inválido. Se activa solo por `.env`.
 - [x] [P1/C2] Publicación de imagen Docker en cada Release — 2026-10-10: `publish.yaml` del repo web, registry configurable con las variables `DOCKER_HUB_*` como los demás repos (default Docker Hub), tags `<release>-alpine` + `alpine`; PRs web #2 y #3.
-- [ ] [P0/C2] Deploy en VPS (Docker) + DNS subdomain — imagen publicada en Docker Hub (Release `0.0.006`, 2026-12-27) y servicio `web` listo en [exchange-rates-stack](https://github.com/fenix-core/exchange-rates-stack). **Falta levantarlo en el VPS y crear el subdominio en DNS / NPM.**
+- [ ] [P0/C2] Deploy en VPS (Docker) + DNS subdomain — imagen publicada en Docker Hub (Release `0.0.007`, 2026-12-27) y servicio `web` listo en [exchange-rates-stack](https://github.com/fenix-core/exchange-rates-stack). **Falta levantarlo en el VPS y crear el subdominio en DNS / NPM.**
 - [ ] [P2/C2] Analytics (Plausible self-hosted o Cloudflare Analytics built-in)
 
 ### Mejoras del portal antes de la app
 
 Diseño de referencia: [mockup](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/design/mockup.html) y [specs de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/specs/00-overview.md).
 
-- [ ] [P0/C2] Corregir `RateCard`: hoy rotula "Vigente" una tasa con fecha futura
-- [ ] [P1/C3] Tasas: vigente y próxima, conversión con ambas, etiqueta de mayor valor, ícono por moneda y negativos en rojo
-- [ ] [P1/C3] Menú, barra inferior y página Diferencias
-- [ ] [P1/C3] Calculadora: moneda del total, copiar, tecla `=` y teclas que no producen expresiones inválidas
-- [ ] [P2/C3] Compartir y tasa personalizada
+- [x] [P0/C2] Corregir `RateCard`: rotulaba "Vigente" una tasa con fecha futura — 2026-12-27: web#9.
+- [x] [P1/C3] Tasas: vigente y próxima, conversión con ambas, etiqueta de mayor valor, ícono por moneda y negativos en rojo — 2026-12-27: web#9 y web#11, que agrega el buscador.
+- [x] [P1/C3] Menú, barra inferior y página Diferencias — 2026-12-27: web#11, web#14 y web#15.
+- [x] [P1/C3] Calculadora: moneda del total, copiar, tecla `=` y teclas que no producen expresiones inválidas — 2026-12-27: web#10 y web#12, que agrega el formato de los números y más monedas.
+- [x] [P1/C3] Portal en español e inglés — 2026-12-27: web#13.
+- [x] [P2/C2] Compartir tasas, diferencias y cálculos como texto — 2026-12-27: web#16. Falta probarlo desde un teléfono real con el sitio publicado.
+- [ ] [P2/C2] Tasa personalizada ("Mi tasa")
+- [ ] [P2/C2] Página `/ve/acerca-de-las-tasas` — antes de publicarla, leer en Gaceta Oficial la reforma del COT de 2026.
 - [ ] [P2/C3] Consultar un día, varios o un rango. **Bloqueado** igual que el gráfico histórico
 - [ ] [P2/C3] Peso colombiano e instalación de la web en el teléfono

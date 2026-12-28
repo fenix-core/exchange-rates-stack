@@ -119,7 +119,7 @@ NPM no arranca si el destino de un proxy host no resuelve. Mientras existan esto
 
 ```bash
 A=https://rates-api.jeaninformatico.com
-curl -s $A/v1 | head -c 40                                      # version 0.0.025
+curl -s $A/v1 | head -c 40                                      # version 0.0.026
 curl -s -o /dev/null -w '%{http_code}\n' $A/v1/ve/bcv/usd/history        # antes 502
 curl -s -o /dev/null -w '%{http_code}\n' $A/v1/public/widget/ve/bcv      # antes 404
 ```
