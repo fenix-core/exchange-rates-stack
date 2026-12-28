@@ -2,7 +2,7 @@
 
 Reemplaza una API que corre sola y sin base de datos por este stack completo: API con persistencia, portal, app de gestión y backups. Para las actualizaciones siguientes basta `./deploy.sh` ([README](../../README.md)).
 
-**Ejecutado en el VPS el 2026-12-28** con API `0.0.026`, web `0.0.007`, frontend `0.0.005` y Postgres 15.20. **No probado:** `backup-stack`. Esta guía recoge lo que se hizo: el stack nuevo queda junto al viejo y el corte es solo cambiar el destino en NPM, sin apagar nada.
+**Ejecutado en el VPS el 2026-12-28** con API `0.0.026`, web `0.0.007`, frontend `0.0.005` y Postgres 15.20. Esta guía recoge lo que se hizo: el stack nuevo queda junto al viejo y el corte es solo cambiar el destino en NPM, sin apagar nada.
 
 El servidor es compartido: quien ejecuta confirma cada paso marcado con ⚠️. Los pasos 1 a 6 no afectan a la API que está en línea.
 

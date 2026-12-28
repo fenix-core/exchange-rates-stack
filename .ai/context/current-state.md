@@ -27,13 +27,13 @@ Contabo Cloud VPS 20 + Cloudflare, detrás de nginx-proxy-manager ([ADR 0010](..
 - **Datos:** Postgres y Redis de `database-stack`. Histórico del BCV importado desde el 2026-10-02; el de Binance empieza el día del despliegue.
 - **Sin límite de consultas anónimas** (`REST_API_RATE_LIMIT_ANON_PER_MIN=0`), hasta definir la monetización: hay usuarios externos de la API.
 - **API anterior:** era la `0.0.018`, aunque respondía `0.0.013` por una variable vieja. Sigue encendida como `exchange-rates-old_rest-api`, solo para volver atrás.
+- **Backups:** `backup-stack`, tres copias al día cifradas y fuera del servidor, y prueba de restauración mensual. La primera copia y su restauración, el 2026-12-28, salieron bien.
 
 Pendiente en el VPS:
 
-1. **Backups:** instalar el target de `backup-stack` y probar una restauración. Urge: el histórico de Binance no se puede volver a obtener.
-2. Crear el primer `super_admin` y restringir `rates-admin` con una Access List.
-3. Clave de lectura del repo (deploy key) para poder hacer `git pull` en el servidor.
-4. Retirar la API anterior, unos días después.
+1. Restringir `rates-admin` con una Access List.
+2. Clave de lectura del repo (deploy key) para poder hacer `git pull` en el servidor.
+3. Retirar la API anterior, unos días después.
 
 ## Riesgo conocido en el borde
 
@@ -41,6 +41,6 @@ nginx-proxy-manager es compartido por todo el VPS y no arranca si el destino de 
 
 ## Próximo paso
 
-1. Los pendientes del VPS, empezando por los backups.
+1. Los pendientes del VPS.
 2. Solicitar AdSense con el portal publicado.
 3. Seguir el portal: gráfico histórico y consulta por fecha, ya desbloqueados ([Fase 2](../checklists/fase-2-web-frontend-ads.md)).

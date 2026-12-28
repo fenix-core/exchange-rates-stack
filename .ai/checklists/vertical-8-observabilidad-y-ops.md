@@ -6,7 +6,7 @@
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 35 | 12 | 23 | 34% | 🟡 En progreso |
+| 35 | 14 | 21 | 40% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 > Cuenta: Sub-tarea 8.4 y transversal (sin la wishlist del scheduler).
