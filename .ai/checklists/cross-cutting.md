@@ -6,7 +6,7 @@
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 37 | 10 | 27 | 27% | 🟡 En progreso |
+| 37 | 12 | 25 | 32% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 ## CI/CD
@@ -36,9 +36,9 @@
 - [x] [P0/C3] Setup Traefik **interno** dentro del stack para balanceo de réplicas + service discovery por labels Docker. Red `secure_proxy_network` external compartida con NPM. Ver [ADR 0010](../decisions/0010-proxy-two-tier.md). (2026-10-18, [exchange-rates-stack#2](https://github.com/fenix-core/exchange-rates-stack/pull/2): `traefik:v3.7.15`, solo puertos en loopback; NPM → `exchange-rates_traefik:8181|3000`; `TRUSTED_PROXY_HOPS=2`.)
 - [ ] [P1/C2] Actualizar [`../specs/14-infrastructure.md`](../specs/14-infrastructure.md) reflejando el modelo 2-capas (NPM al borde + Traefik per-stack) per ADR 0010.
 - [x] [P0/C3] Deploy script `deploy/deploy.sh` con docker-rollout (requiere Traefik interno listo). (2026-10-18, `deployment/deploy.sh` en [exchange-rates-stack#2](https://github.com/fenix-core/exchange-rates-stack/pull/2): drenado por label, backup previo opcional; la CI hace un rollout con 2 réplicas bajo carga y exige 0 requests fallidos. Requirió [#74](https://github.com/fenix-core/exchange-rates-api/pull/74): las migraciones fallaban en cada reinicio.)
-- [ ] [P0/C2] Backup automatizado: cron + `pg_dump` + retención 30 días (aplica cuando Postgres esté en prod). — 2026-10-18: resuelto con `backup-stack` (timers systemd, `age`, S3/R2) en vez de un cron propio; target `deployment/backup/exchange-rates.env.example` en [exchange-rates-stack#2](https://github.com/fenix-core/exchange-rates-stack/pull/2) (3×/día, `KEEP_LAST=90` ≈ 30 días). **Falta instalarlo en el VPS.**
+- [x] [P0/C2] Backup automatizado: cron + `pg_dump` + retención 30 días (aplica cuando Postgres esté en prod). — 2026-10-18: resuelto con `backup-stack` (timers systemd, `age`, S3/R2) en vez de un cron propio; target `deployment/backup/exchange-rates.env.example` en [exchange-rates-stack#2](https://github.com/fenix-core/exchange-rates-stack/pull/2) (3×/día, `KEEP_LAST=90` ≈ 30 días). Instalado en el VPS el 2026-12-28.
 - [ ] [P1/C2] Disaster recovery runbook (`playbooks/disaster-recovery.md` — pendiente).
-- [ ] [P1/C2] Test de restore mensual programado. — 2026-10-18: configurado en el mismo target (`RESTORE_TEST_SCHEDULE`, valida tablas de `app` y que `app.rates` no esté vacía). **Falta instalarlo en el VPS.**
+- [x] [P1/C2] Test de restore mensual programado. — 2026-10-18: configurado en el mismo target (`RESTORE_TEST_SCHEDULE`, valida tablas de `app` y que `app.rates` no esté vacía). Instalado en el VPS el 2026-12-28; la primera prueba salió bien.
 
 ## Compliance / Legal
 

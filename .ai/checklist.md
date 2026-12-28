@@ -54,8 +54,8 @@ Cada subtarea lleva `[P/C]` donde:
 | **6** | Descuentos por ciclo | [`fase-6-descuentos-ciclo`](checklists/fase-6-descuentos-ciclo.md) | 7 | 0 | 7 | 0% | 1-2 semanas | 🔲 Por iniciar |
 | **7** | Tarifa Developer | [`fase-7-tarifa-developer`](checklists/fase-7-tarifa-developer.md) | 10 | 0 | 10 | 0% | 3-4 semanas | 🔲 Por iniciar |
 | **8** | Ad-free + plugins + obs | [`fase-8-adfree-plugins-obs`](checklists/fase-8-adfree-plugins-obs.md) | 24 | 7 | 17 | 29% | 6-8 semanas | 🟡 En progreso |
-| **Trans.** | CI/CD, Deploy, Doc, Compliance, Wishlist | [`cross-cutting`](checklists/cross-cutting.md) | 37 | 10 | 27 | 27% | continuo | 🟡 En progreso |
-| **TOTAL** | | | **245** | **146** | **99** | **60%** | **32-48 semanas** | **🟡 En progreso** |
+| **Trans.** | CI/CD, Deploy, Doc, Compliance, Wishlist | [`cross-cutting`](checklists/cross-cutting.md) | 37 | 12 | 25 | 32% | continuo | 🟡 En progreso |
+| **TOTAL** | | | **245** | **148** | **97** | **60%** | **32-48 semanas** | **🟡 En progreso** |
 
 > Estimados asumen ~20 hrs/semana de dev. Pueden bajar 30-50% con dedicación full-time, o subir 50-100% con interrupciones frecuentes.
 
