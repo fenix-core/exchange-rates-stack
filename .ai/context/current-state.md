@@ -9,9 +9,9 @@
 | Repo | Release | Desplegado |
 |---|---|---|
 | `exchange-rates-api` | `0.0.026` | Sí, 2026-12-28 |
-| `exchange-rates-web` | `0.0.008` | Sí, 2026-12-28 |
+| `exchange-rates-web` | `0.0.009` | Pendiente; en el VPS corre la `0.0.008` |
 | `exchange-rates-frontend` | `0.0.005` | Sí, 2026-12-28 |
-| `exchange-rates-stack` | `0.0.1` (`main` ya fija las tres versiones de arriba) | Sí, `main` |
+| `exchange-rates-stack` | `0.0.1` (`main` fija las tres versiones de arriba) | Sí, `main` |
 | `exchange-rates-app` | — | En definición; en pausa hasta validar la web |
 
 ## Producción
@@ -43,4 +43,4 @@ nginx-proxy-manager es compartido por todo el VPS y no arranca si el destino de 
 
 1. Los pendientes del VPS.
 2. Solicitar AdSense con el portal publicado.
-3. Seguir el portal: gráfico histórico y consulta por fecha, ya desbloqueados ([Fase 2](../checklists/fase-2-web-frontend-ads.md)).
+3. Desplegar la web `0.0.009` (historial y consulta por fecha) y seguir con lo que falta del portal ([Fase 2](../checklists/fase-2-web-frontend-ads.md)).

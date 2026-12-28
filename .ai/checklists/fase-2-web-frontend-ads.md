@@ -8,14 +8,14 @@
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 26 | 18 | 8 | 69% | 🟡 En progreso |
+| 26 | 20 | 6 | 77% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 - [x] [P0/C2] Crear repo `exchange-rates-web` + estructura inicial — 2026-10-10: `fenix-core/exchange-rates-web` (privado, BUSL-1.1, hook `pre-push`), PR web #1.
 - [x] [P0/C3] Decisión de stack (ADR en el repo nuevo) — 2026-10-10: **Nuxt 4 SSR + SPA**, descartados Next.js (segundo stack de frontend sin beneficio) y Leptos (ecosistema UI/ads/SEO inmaduro). ADR 0001 del repo web.
 - [x] [P0/C3] Landing page con SEO básico (OG tags, sitemap, schema.org) — 2026-10-10: `/ve` SSR con `useSeoMeta`, canonical, JSON-LD `ExchangeRateSpecification`, `/sitemap.xml` y `/robots.txt` dinámicos. `/` redirige a `/ve` mientras haya un solo país.
 - [x] [P0/C3] Dashboard de tasas (consume API pública) — 2026-10-10: tarjetas BCV / Binance P2P / Dólar Promedio + otras divisas BCV, refresco cada 5 min. El navegador consume vía BFF (`/api/rates/{country}/{provider}`, cache 60 s, solo pares del catálogo).
-- [ ] [P1/C3] Gráfico histórico (chart.js o plotly) — usa endpoint `/history`, que ya responde en producción (2026-12-28).
+- [x] [P1/C3] Gráfico histórico — 2026-12-28: web#20 y web#21. SVG propio, sin librería; hasta tres tasas, por día, semana o mes.
 - [x] [P1/C3] Calculadora de conversión interactiva — 2026-10-10: expresiones mixtas (`100$ + 1000Bs` → `101 $ = 101.000,00 Bs`), `× ÷ ( )`, formatos `1.000,50` / `1,000.50`, tasa del dólar seleccionable, `Decimal` sin floats, 26 tests.
 - [x] [P1/C3] Comparativa entre fuentes (BCV vs paralelo, BCV vs USDT) — 2026-10-10: tarjeta "Brecha cambiaria" (Binance P2P vs BCV, % y Bs por dólar).
 - [ ] [P1/C2] Integración AdSense (necesita aprobación previa, ~1-2 semanas wait) — código listo 2026-10-10 (slots con altura reservada, `/ads.txt`, `/privacidad`); falta solicitar aprobación con el sitio publicado y cargar IDs en `.env`.
@@ -39,6 +39,6 @@ Diseño de referencia: [mockup](https://github.com/fenix-core/exchange-rates-app
 - [x] [P2/C2] Compartir tasas, diferencias y cálculos como texto — 2026-12-27: web#16. Falta probarlo desde un teléfono real con el sitio publicado.
 - [ ] [P2/C2] Tasa personalizada ("Mi tasa")
 - [ ] [P2/C2] Página `/ve/acerca-de-las-tasas` — antes de publicarla, leer en Gaceta Oficial la reforma del COT de 2026.
-- [ ] [P2/C3] Consultar un día, varios o un rango
+- [x] [P2/C3] Consultar un día, varios o un rango — 2026-12-28: web#19 y web#21, que agrega todas las tasas de un día y la variación. Falta probarlo con el captcha activado y en un teléfono real.
 - [x] [P2/C2] Peso colombiano en Tasas y Calculadora — 2026-12-28: web#17. Dólar BCV ÷ TRM, por 1.000 COP.
 - [ ] [P2/C2] Instalación de la web en el teléfono
