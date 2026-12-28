@@ -6,7 +6,7 @@
 #
 # Usage (from deployment/):
 #   ./deploy.sh rest-api 0.0.026-alpine     # pin the tag in overwrite.env, then roll out
-#   ./deploy.sh web 0.0.008-alpine
+#   ./deploy.sh web 0.0.009-alpine
 #   ./deploy.sh frontend 0.0.005-alpine     # management app (profile `admin`)
 #   ./deploy.sh rest-api                    # roll out what .env already pins
 #                                           # (+ rest-api-worker when REST_API_APP_ROLE=api)

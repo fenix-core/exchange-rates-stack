@@ -6,7 +6,7 @@
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 44 | 19 | 25 | 43% | 🟡 En progreso |
+| 44 | 21 | 23 | 48% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 > Cuenta: Fases 2 y 3 y sub-tarea 8.1.
