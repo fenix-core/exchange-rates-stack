@@ -106,12 +106,12 @@ chmod +x ~/.docker/cli-plugins/docker-rollout
 
 ```bash
 cd deployment
-./deploy.sh rest-api 0.0.027-alpine      # pins the tag in overwrite.env, pull, rollout, checks through Traefik
+./deploy.sh rest-api 0.0.028-alpine      # pins the tag in overwrite.env, pull, rollout, checks through Traefik
                                          # (+ recreates rest-api-worker if REST_API_APP_ROLE=api)
-./deploy.sh web 0.0.009-alpine
-./deploy.sh frontend 0.0.007-alpine      # management app (admin profile)
+./deploy.sh web 0.0.010-alpine
+./deploy.sh frontend 0.0.008-alpine      # management app (admin profile)
 ./deploy.sh all                          # redeploys the tags already pinned (API, then web)
-./deploy.sh --backup exchange-rates rest-api 0.0.027-alpine   # backup-stack run before the rollout
+./deploy.sh --backup exchange-rates rest-api 0.0.028-alpine   # backup-stack run before the rollout
 ```
 
 What it does: validates the tag (never `latest`) → pins it in `overwrite.env` and regenerates `.env` → `docker compose pull` (a missing tag aborts before touching anything) → optional backup → ensures `traefik` is up → `docker rollout` (doubles the replicas, waits for healthy, **drains** the old ones with the `docker-rollout.pre-stop-hook` hook and removes them) → checks the response through Traefik. If the service was not running, it does the first `up`.
@@ -230,7 +230,7 @@ They all live in [`deployment/env_template.env`](deployment/env_template.env) (v
 | `COMPOSE_PROJECT_NAME` | `exchange-rates` | Prefix of containers, networks and volumes |
 | `TIME_ZONE` | `America/Caracas` | TZ of all containers |
 | `REST_API_IMAGE` | `fenixcoreenterprises/exchange-rates-api` | API image; include the host for another registry (`ghcr.io/…`) |
-| `REST_API_IMAGE_TAG` | `0.0.027-alpine` | API tag (required, never `latest`) |
+| `REST_API_IMAGE_TAG` | `0.0.028-alpine` | API tag (required, never `latest`) |
 | `TRAEFIK_BIND_ADDRESS` | `127.0.0.1` | Host address where Traefik publishes the API, web and frontend ports |
 | `REST_API_REPLICAS` | `1` | API replicas (`docker rollout` doubles them temporarily) |
 | `REST_API_EXTERNAL_PORT` | `8181` | API host port (via Traefik) |
@@ -239,13 +239,13 @@ They all live in [`deployment/env_template.env`](deployment/env_template.env) (v
 | `REST_API_DB_USER` | `exchange_rates_app` | Empty = API without persistence |
 | `REST_API_CACHE_IS_EXTERNAL` | `N` | `Y` to use Redis (`REST_API_CACHE_HOST`) |
 | `WEB_IMAGE` | `fenixcoreenterprises/exchange-rates-web` | Web image; include the host for another registry |
-| `WEB_IMAGE_TAG` | `0.0.009-alpine` | Web tag (`<release>-alpine` of `exchange-rates-web`) |
+| `WEB_IMAGE_TAG` | `0.0.010-alpine` | Web tag (`<release>-alpine` of `exchange-rates-web`) |
 | `WEB_REPLICAS` | `1` | Web replicas |
 | `WEB_EXTERNAL_PORT` | `8180` | Web host port (via Traefik) |
 | `WEB_API_BASE_URL` | `http://traefik:8181` | API used by the Nuxt BFF (internal network, via Traefik) |
 | `WEB_SITE_URL` | `http://localhost:8180` | Public URL (canonical, sitemap) |
 | `FRONTEND_IMAGE` | `fenixcoreenterprises/exchange-rates-frontend` | Management app image |
-| `FRONTEND_IMAGE_TAG` | `0.0.007-alpine` | Management app tag (`<release>-alpine` of `exchange-rates-frontend`) |
+| `FRONTEND_IMAGE_TAG` | `0.0.008-alpine` | Management app tag (`<release>-alpine` of `exchange-rates-frontend`) |
 | `FRONTEND_EXTERNAL_PORT` | `8182` | Management app host port (via Traefik) |
 | `FRONTEND_API_BASE_URL` | `http://rest-api:8181` | API used by its BFF (internal network, without Traefik) |
 | `WEB_CAPTCHA_PROVIDER` / `WEB_CAPTCHA_SITE_KEY` | empty | `turnstile` or `recaptcha` |

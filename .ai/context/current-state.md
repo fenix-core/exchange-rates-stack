@@ -2,15 +2,15 @@
 
 > Qué está publicado y desplegado. El estado del código de cada repo está en su propio `.ai/context/current-state.md`.
 
-Última actualización: **2026-12-28**.
+Última actualización: **2026-12-29**.
 
 ## Releases
 
 | Repo | Release | Desplegado |
 |---|---|---|
-| `exchange-rates-api` | `0.0.027` | Sí, 2026-12-28 |
-| `exchange-rates-web` | `0.0.009` | Sí, 2026-12-28 |
-| `exchange-rates-frontend` | `0.0.007` | Sí, 2026-12-28 |
+| `exchange-rates-api` | `0.0.028` | Sí, 2026-12-29 |
+| `exchange-rates-web` | `0.0.010` | Sí, 2026-12-29 |
+| `exchange-rates-frontend` | `0.0.008` | Sí, 2026-12-29 |
 | `exchange-rates-stack` | `0.0.1` (`main` fija las tres versiones de arriba) | Sí, `main` |
 | `exchange-rates-app` | — | En definición; en pausa hasta validar la web |
 
@@ -26,6 +26,7 @@ Contabo Cloud VPS 20 + Cloudflare, detrás de nginx-proxy-manager ([ADR 0010](..
 
 - **Datos:** Postgres y Redis de `database-stack`. Histórico del BCV importado desde el 2026-10-02; el de Binance empieza el día del despliegue.
 - **Sin límite de consultas anónimas** (`REST_API_RATE_LIMIT_ANON_PER_MIN=0`), hasta definir la monetización: hay usuarios externos de la API.
+- **Volver a la API `0.0.027`:** no basta con cambiar el tag. La `0.0.028` borró los permisos `users:write` y `roles:write`, que la anterior exige para administrar usuarios y roles: habría que volver a crearlos.
 - **API anterior:** era la `0.0.018`, aunque respondía `0.0.013` por una variable vieja. Sigue encendida como `exchange-rates-old_rest-api`, solo para volver atrás.
 - **Backups:** `backup-stack`, tres copias al día cifradas y fuera del servidor, y prueba de restauración mensual. La primera copia y su restauración, el 2026-12-28, salieron bien.
 
