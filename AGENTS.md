@@ -14,7 +14,7 @@ Lo que describe el código de un solo repo va en el `.ai/` de ese repo, no aquí
 ## Reglas duras
 
 1. **Git:** nunca commit directo a `main`; rama `<tipo>/<kebab>` con `--no-track` y PR. Sin `Co-Authored-By`. Activar el hook una vez: `git config core.hooksPath .githooks`.
-2. **Idioma:** código, comentarios, commits y PR en inglés; docs en español.
+2. **Idioma:** código, comentarios, commits y PR en inglés; docs en español. El README va en los dos idiomas (`README.md` en inglés, `README.es.md` en español): todo cambio se hace en ambos.
 3. **Licencia BUSL-1.1:** nunca incorporar código GPL/AGPL. Solo herramientas OSS o con capa gratuita permanente.
 4. **Secretos** como archivos en `deployment/secrets/`, nunca en `.env` ni en git. No abrirlos ni mostrarlos.
 5. **Imágenes** con tag fijo, nunca `latest`. En producción se actualiza con `deployment/deploy.sh`, nunca con `docker compose up`.
