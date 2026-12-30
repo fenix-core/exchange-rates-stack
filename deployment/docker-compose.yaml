@@ -181,6 +181,7 @@ services:
       # --- Per-IP limits (NPM in front = 1 hop, ADR 0010) ---
       RATE_LIMIT_ANON_PER_MIN: "${REST_API_RATE_LIMIT_ANON_PER_MIN}"
       RATE_LIMIT_AUTH_PER_MIN: "${REST_API_RATE_LIMIT_AUTH_PER_MIN}"
+      RATE_LIMIT_LOGIN_PER_ACCOUNT: "${REST_API_RATE_LIMIT_LOGIN_PER_ACCOUNT}"
       TRUSTED_PROXY_HOPS: "${REST_API_TRUSTED_PROXY_HOPS}"
       # --- Lifecycle and observability (API >= 0.0.022) ---
       APP_MODE: "${REST_API_APP_MODE}"
