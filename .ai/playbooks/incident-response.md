@@ -16,6 +16,7 @@ docker compose logs --tail=200 rest-api
 | Responde en el servidor pero no por el dominio | Borde: nginx-proxy-manager, certificado o Cloudflare (paso 3) |
 | `live` responde y `ready` falla | Postgres o Redis |
 | 502 en `/v1` con `live` sano | El proveedor externo, o una API sin persistencia: ver los logs |
+| No se actualiza la tasa del BCV y el log dice `BCV: request failed` con `certificate` | Certificado del BCV (paso 7) |
 | El contenedor se reinicia | Configuración inválida (la API lista todos los errores al arrancar) o memoria |
 | Falla desde el último despliegue | Volver atrás (paso 2) |
 
@@ -51,3 +52,20 @@ No reiniciar ni apagar: se pierde evidencia. Cortar el tráfico, revisar accesos
 ## 6. Cierre
 
 Anotar qué pasó, la causa, cómo se resolvió y qué lo evitaría. Lo que genere trabajo va al [checklist](../checklist.md).
+
+## 7. Certificado del BCV no válido
+
+La API valida el certificado del BCV. Si el banco cambia de emisor o lo deja vencer, su tasa deja de actualizarse; las ya guardadas se siguen sirviendo.
+
+1. Ver qué certificado entrega: `openssl s_client -connect www.bcv.org.ve:443 -servername www.bcv.org.ve </dev/null`. Si el emisor o el dominio no son creíbles, no seguir: puede ser una intercepción.
+2. Aceptarlo por un tiempo, sin reiniciar nada (permiso `providers:tls_write`, o `ADMIN_API_TOKEN`). Al activarlo, la API busca la tasa en ese momento:
+
+   ```bash
+   curl -X PUT https://<dominio-api>/admin/providers/ve_bcv/tls-exception \
+     -H "Authorization: Bearer $ADMIN_API_TOKEN" -H 'Content-Type: application/json' \
+     -d '{"hours": 24}'
+   ```
+
+   Sin `hours` dura 7 días; el máximo es 30. Mientras esté activa, quien intercepte esa conexión puede falsear la tasa: compararla con la que publica el banco.
+3. Corregir de fondo: agregar el intermedio nuevo en `src/providers/ve/certs/` de la API y publicar una versión.
+4. Quitar la excepción con `DELETE` en la misma ruta.
