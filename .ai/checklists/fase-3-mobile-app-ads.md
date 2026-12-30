@@ -3,16 +3,16 @@
 > Canonical de tareas de esta fase. Convenciones P/C y criterios viven en [`../checklist.md`](../checklist.md).
 > Vista por dominio: [`../checklist-vertical.md`](../checklist-vertical.md).
 
-> Stack: Flutter. Repo [`exchange-rates-app`](https://github.com/fenix-core/exchange-rates-app). **En pausa:** la web (Fase 2) va primero y la app traslada lo validado ahí ([ADR 0006 de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/decisions/0006-web-first.md), propuesto). Alcance, orden y condiciones de cada entrega: [spec 12 de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/specs/12-delivery-plan.md); aquí solo se marca el avance.
+> Stack: Flutter. Repo [`exchange-rates-app`](https://github.com/fenix-core/exchange-rates-app). **En pausa:** la web (Fase 2) va primero y la app traslada lo validado ahí ([ADR 0006 de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/decisions/0006-web-first.md)). Alcance, orden y condiciones de cada entrega: [spec 12 de la app](https://github.com/fenix-core/exchange-rates-app/blob/main/.ai/specs/12-delivery-plan.md); aquí solo se marca el avance.
 
 <!-- resumen-totales:start -->
 | Tareas | Hechas | Pendientes | % avance | Estado |
 |---|---|---|---|---|
-| 15 | 1 | 14 | 7% | 🟡 En progreso |
+| 15 | 2 | 13 | 13% | 🟡 En progreso |
 <!-- resumen-totales:end -->
 
 - [x] [P0/C2] Crear repo `exchange-rates-app` — 2026-12-27 (app#1). El proyecto Flutter se crea en F1.
-- [ ] [P0/C3] F0 — Specs, ADR y mockup aprobados. Escritos el 2026-12-27; falta la aprobación de Edwin.
+- [x] [P0/C3] F0 — Specs, ADR y mockup aprobados — 2026-12-29: Edwin, tras alinearlos con la web (app#5 a app#7). Quedan por decidir el historial gratis y la MMV en la consulta por fecha.
 - [ ] [P0/C4] F1 — Tasas: vigente y próxima, mayor valor (MMV), favoritas, conversión, copiar, sin conexión, tema claro y oscuro
 - [ ] [P0/C2] F2 — Diferencias entre tasas y barra inferior
 - [ ] [P0/C4] F3 — Calculadora mixta, compartir y tasa personalizada. Cierra el MVP
